@@ -105,6 +105,10 @@
 _Static_assert(ESY_FREQ_SYNTH_PRIV_BYTES >= sizeof(adf4351_ctx_t),
                "ESY_FREQ_SYNTH_PRIV_BYTES too small for adf4351_ctx_t");
 
+_Static_assert(_Alignof(esy_freq_synth_t) >= _Alignof(adf4351_ctx_t) &&
+                   offsetof(esy_freq_synth_t, backend) % _Alignof(adf4351_ctx_t) == 0u,
+               "Storage alignment is insufficient for adf4351_ctx_t");
+
 static uint64_t adf4351_u64_abs_diff(uint64_t a, uint64_t b) {
   return (a >= b) ? (a - b) : (b - a);
 }

@@ -367,6 +367,11 @@ live request storage. No application task or OTA policy is installed by a core.
 
 ## Verification
 
+SPI capacity regressions reject overflowing request-byte counts and misaligned
+request/context storage before any request array is written, then verify reuse
+with a valid configuration. Fixed context reserves retain their implementation
+size/alignment checks; FIFO tests cover full admission and retained active work.
+
 From the platform root:
 
 ```sh

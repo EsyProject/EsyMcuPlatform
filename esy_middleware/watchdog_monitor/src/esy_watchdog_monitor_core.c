@@ -145,6 +145,7 @@ static esy_err_t validate_config(const esy_watchdog_monitor_core_config_t *cfg) 
   const esy_watchdog_monitor_core_resources_t *r = cfg->static_resources;
   if (r->task_slots == NULL || r->task_slot_count == 0u ||
       r->task_slot_count > INT32_MAX ||
+      r->task_slot_count > SIZE_MAX / sizeof(*r->task_slots) ||
       (uintptr_t)r->task_slots % ESY_WATCHDOG_MONITOR_TASK_SLOT_ALIGN != 0u ||
       (cfg->clock.ops != NULL && cfg->clock.ops->read_atomic == NULL))
     return ESY_ERR_INVALID_ARG;

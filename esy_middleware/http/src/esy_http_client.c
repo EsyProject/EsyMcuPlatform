@@ -500,6 +500,7 @@ static bool valid_resources(const esy_http_client_t *client,
     }
     for (size_t i = 0u; i < sizeof(buffers) / sizeof(buffers[0]); ++i) {
         if (buffers[i] == NULL || sizes[i] == 0u || sizes[i] > INT32_MAX ||
+            sizes[i] > UINTPTR_MAX - (uintptr_t)buffers[i] ||
             overlaps(buffers[i], sizes[i], client, sizeof(*client))) {
             return false;
         }

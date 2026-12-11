@@ -47,6 +47,16 @@ typedef struct {
 
 static mqtt_test_ctx_t s_ctx;
 
+void test_init_rejects_wrapping_or_client_overlapping_packet_storage(void)
+{
+    s_ctx.resources.network_buffer = (uint8_t *)(UINTPTR_MAX - 3u);
+    TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_mqtt_init(&s_ctx.client, &s_ctx.config));
+    s_ctx.resources.network_buffer = s_ctx.client.priv.bytes;
+    TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_mqtt_init(&s_ctx.client, &s_ctx.config));
+    s_ctx.resources.network_buffer = s_ctx.network;
+    TEST_ASSERT_EQUAL(ESY_OK, esy_mqtt_init(&s_ctx.client, &s_ctx.config));
+}
+
 static uint32_t fixture_time(void)
 {
     uint32_t result = s_ctx.now;

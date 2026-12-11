@@ -60,6 +60,10 @@ typedef struct {
 _Static_assert(ESY_SPI_PRIV_BYTES >= sizeof(stm32f4_spi_ctx_t),
                "ESY_SPI_PRIV_BYTES too small for stm32f4_spi_ctx_t");
 
+_Static_assert(_Alignof(esy_spi_t) >= _Alignof(stm32f4_spi_ctx_t) &&
+                   offsetof(esy_spi_t, backend) % _Alignof(stm32f4_spi_ctx_t) == 0u,
+               "Storage alignment is insufficient for stm32f4_spi_ctx_t");
+
 static inline void cs_low_if_needed(const stm32f4_spi_ctx_t *c) {
     if (c->role == ESY_SPI_ROLE_MASTER && c->cs_pin != ESY_PIN_UNUSED) esy_hb_gpio_write(c->cs_pin, false);
 }

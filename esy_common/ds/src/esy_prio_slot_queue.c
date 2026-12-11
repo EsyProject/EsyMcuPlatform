@@ -74,7 +74,10 @@ esy_err_t esy_prio_slot_queue_init(esy_prio_slot_queue_t *q,
     return ESY_ERR_INVALID_ARG;
   }
   if (!cfg->slots || cfg->slot_count == 0u ||
-      cfg->slot_count > ESY_PRIO_SLOT_QUEUE_MAX_SLOT_COUNT) {
+      cfg->slot_count > ESY_PRIO_SLOT_QUEUE_MAX_SLOT_COUNT ||
+      (uintptr_t)cfg->slots % _Alignof(esy_prio_slot_t) != 0u ||
+      (size_t)cfg->slot_count * sizeof(*cfg->slots) >
+          UINTPTR_MAX - (uintptr_t)cfg->slots) {
     return ESY_ERR_INVALID_ARG;
   }
 

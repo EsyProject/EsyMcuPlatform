@@ -77,6 +77,18 @@ static ble_btstack_registry_t s_ctx;
 static const uint8_t k_empty_database[] = { ATT_DB_VERSION, 0u, 0u };
 static const uint8_t k_empty_payload[] = {0u};
 
+_Static_assert(sizeof(k_empty_database) == ESY_BLE_BTSTACK_EMPTY_DATABASE_BYTES,
+               "Public empty database size must match the provider format");
+_Static_assert(ESY_BLE_BTSTACK_SERVICE_BYTES(0u) ==
+                   BLE_DB_ATTRIBUTE_HEADER_SIZE + BLE_DB_UUID16_SIZE,
+               "Public service sizing must match the provider format");
+_Static_assert(ESY_BLE_BTSTACK_CHARACTERISTIC_BYTES(0u, 0u) ==
+                   2u * BLE_DB_ATTRIBUTE_HEADER_SIZE + BLE_DB_UUID16_SIZE + BLE_DB_DECLARATION_SIZE,
+               "Public characteristic sizing must match the provider format");
+_Static_assert(ESY_BLE_BTSTACK_CHARACTERISTIC_BYTES(0u, ESY_BLE_GATT_NOTIFY) -
+                   ESY_BLE_BTSTACK_CHARACTERISTIC_BYTES(0u, 0u) ==
+                   BLE_DB_ATTRIBUTE_HEADER_SIZE + BLE_DB_UUID16_SIZE + BLE_CCC_SIZE,
+               "Public CCC sizing must match the provider format");
 _Static_assert(sizeof(ble_btstack_context_t) <= ESY_BLE_BTSTACK_STORAGE_SIZE,
                "BTstack adapter storage is too small");
 _Static_assert(_Alignof(ble_btstack_context_t) <= _Alignof(max_align_t),
@@ -903,7 +915,7 @@ static esy_err_t register_service(void *arg, esy_ble_gatt_service_t *service)
     result = require_idle(ctx);
     if (result != ESY_OK) { return result; }
     if (ctx->service_count == ctx->resources.service_capacity) { return ESY_ERR_NO_MEM; }
-    size_t bytes = BLE_DB_ATTRIBUTE_HEADER_SIZE + BLE_DB_UUID16_SIZE + service->uuid.length;
+    size_t bytes = ESY_BLE_BTSTACK_SERVICE_BYTES(service->uuid.length);
     uint32_t handles = 1u;
     for (size_t i = 0u; i < service->characteristic_count; ++i) {
         esy_ble_gatt_characteristic_t *ch = &service->characteristics[i];
@@ -914,11 +926,11 @@ static esy_err_t register_service(void *arg, esy_ble_gatt_service_t *service)
             ((ch->properties & ESY_BLE_GATT_NOTIFY) != 0u && ch->notify_security > ctx->config.minimum_security)) {
             return ESY_ERR_NOT_SUPPORTED;
         }
-        bytes += 2u * BLE_DB_ATTRIBUTE_HEADER_SIZE + BLE_DB_UUID16_SIZE +
-            BLE_DB_DECLARATION_SIZE + 2u * ch->uuid.length;
+        size_t additional = ESY_BLE_BTSTACK_CHARACTERISTIC_BYTES(ch->uuid.length, ch->properties);
+        if (additional > UINT16_MAX - bytes) { return ESY_ERR_NO_MEM; }
+        bytes += additional;
         handles += 2u;
         if ((ch->properties & ESY_BLE_GATT_NOTIFY) != 0u) {
-            bytes += BLE_DB_ATTRIBUTE_HEADER_SIZE + BLE_DB_UUID16_SIZE + BLE_CCC_SIZE;
             ++handles;
         }
     }
@@ -1028,6 +1040,38 @@ static const esy_ble_ops_t k_ops = {
     .gatt_unregister = unregister_service, .auth_reply = authentication_reply
 };
 
+static bool resource_ranges_valid(const esy_ble_btstack_t *adapter,
+                                  const esy_ble_btstack_static_resources_t *resources)
+{
+    if (resources->service_capacity > SIZE_MAX / sizeof(*resources->services) ||
+        resources->link_capacity > SIZE_MAX / sizeof(*resources->links) ||
+        resources->subscription_capacity > SIZE_MAX / sizeof(*resources->subscriptions) ||
+        (uintptr_t)resources->services % _Alignof(esy_ble_gatt_service_t *) != 0u ||
+        (uintptr_t)resources->links % _Alignof(esy_ble_btstack_link_t) != 0u ||
+        (uintptr_t)resources->subscriptions % _Alignof(esy_ble_btstack_subscription_t) != 0u) {
+        return false;
+    }
+    const struct { const void *data; size_t size; } spans[] = {
+        {adapter, sizeof(*adapter)},
+        {resources->attribute_database, resources->attribute_database_size},
+        {resources->services, resources->service_capacity * sizeof(*resources->services)},
+        {resources->links, resources->link_capacity * sizeof(*resources->links)},
+        {resources->subscriptions, resources->subscription_capacity * sizeof(*resources->subscriptions)},
+        {resources->read_buffer, resources->read_buffer_size}
+    };
+    for (size_t i = 0u; i < sizeof(spans) / sizeof(spans[0]); ++i) {
+        uintptr_t start = (uintptr_t)spans[i].data;
+        if (spans[i].size > UINTPTR_MAX - start) { return false; }
+        for (size_t j = 0u; j < i; ++j) {
+            uintptr_t other = (uintptr_t)spans[j].data;
+            if (start < other + spans[j].size && other < start + spans[i].size) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 esy_err_t esy_ble_btstack_provider(esy_ble_btstack_t *adapter,
     const esy_ble_btstack_config_t *config, esy_ble_provider_t *provider)
 {
@@ -1046,6 +1090,7 @@ esy_err_t esy_ble_btstack_provider(esy_ble_btstack_t *adapter,
         resources->subscriptions == NULL || resources->subscription_capacity == 0u ||
         resources->subscription_capacity > UINT16_MAX || resources->read_buffer == NULL ||
         resources->read_buffer_size == 0u || resources->read_buffer_size > UINT16_MAX) { return ESY_ERR_INVALID_ARG; }
+    if (!resource_ranges_valid(adapter, resources)) { return ESY_ERR_INVALID_ARG; }
     memset(adapter, 0, sizeof(*adapter));
     adapter->owner = adapter;
     ble_btstack_context_t *ctx = context(adapter);

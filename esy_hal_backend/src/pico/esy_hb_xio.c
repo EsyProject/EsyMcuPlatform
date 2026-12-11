@@ -39,8 +39,16 @@ typedef struct {
 
 _Static_assert(sizeof(pio_prog_rt_t) <= ESY_XIO_PROG_PRIV_BYTES,
                "ESY_XIO_PROG_PRIV_BYTES too small for program runtime");
+
+_Static_assert(_Alignof(esy_hb_xio_program_t) >= _Alignof(pio_prog_rt_t) &&
+                   offsetof(esy_hb_xio_program_t, backend) % _Alignof(pio_prog_rt_t) == 0u,
+               "Storage alignment is insufficient for pio_prog_rt_t");
 _Static_assert(sizeof(pio_sm_rt_t)  <= ESY_XIO_SM_PRIV_BYTES,
                "ESY_XIO_SM_PRIV_BYTES too small for SM runtime");
+
+_Static_assert(_Alignof(esy_hb_xio_sm_t) >= _Alignof(pio_sm_rt_t) &&
+                   offsetof(esy_hb_xio_sm_t, backend) % _Alignof(pio_sm_rt_t) == 0u,
+               "Storage alignment is insufficient for pio_sm_rt_t");
 
 static PIO pio_from_index(uint8_t idx) { return (idx == 0) ? pio0 : pio1; }
 static int pio_index_of(PIO pio)       { return (pio == pio0) ? 0 : 1; }

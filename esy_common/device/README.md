@@ -147,6 +147,12 @@ The registry, devices, dependency arrays, graph arrays, names, operations, and
 driver contexts are caller-owned. They remain valid until unregister or registry
 deinitialization. The module performs no dynamic allocation.
 
+Choose registry capacity in devices and use the declaration/binding macros to
+derive backing-array lengths. Init rejects byte-count overflow, wrapping ranges
+and invalid array alignment before clearing storage. Registration validates the
+same representability constraints for dependency arrays; actual object bounds
+remain the caller's responsibility.
+
 Middleware follows these integration rules:
 
 | Module | PM integration |

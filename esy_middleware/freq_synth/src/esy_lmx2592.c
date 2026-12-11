@@ -122,6 +122,10 @@ typedef struct {
 _Static_assert(sizeof(lmx2592_ctx_t) <= ESY_FREQ_SYNTH_PRIV_BYTES,
                "LMX2592 context exceeds synthesizer backend storage");
 
+_Static_assert(_Alignof(esy_freq_synth_t) >= _Alignof(lmx2592_ctx_t) &&
+                   offsetof(esy_freq_synth_t, backend) % _Alignof(lmx2592_ctx_t) == 0u,
+               "Storage alignment is insufficient for lmx2592_ctx_t");
+
 /* SNAS646G Figure 7-5: only listed R/W addresses may be programmed. Preserve
  * every unnamed bit. Named configuration/frequency fields are patched below;
  * R68..R70 are read-only. Default amplitude and frequency calibration is used. */

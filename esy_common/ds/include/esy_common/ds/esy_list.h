@@ -22,6 +22,9 @@
  * - The list does not allocate or free node memory.
  * - The optional `data` field may point to a user object or be left NULL.
  * - The optional `data` object is always owned by the caller.
+ * - Storage is one naturally aligned esy_list_t plus one esy_list_node_t per
+ *   entry. At most UINT32_MAX nodes can be linked; a full-count push is a no-op
+ *   leaving both the list and proposed node unchanged.
  * - esy_list_clear() only unlinks nodes; it preserves each `data` pointer.
  *   The caller handles any object/resource cleanup outside the container.
  *

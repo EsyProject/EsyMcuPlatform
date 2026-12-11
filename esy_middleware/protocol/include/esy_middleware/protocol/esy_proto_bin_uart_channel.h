@@ -105,6 +105,8 @@ typedef struct {
  *                  @ref esy_proto_bin_uart_channel_static_resources_t.
  * @param storage   Object declared by
  *                  @ref ESY_PROTO_BIN_UART_CHANNEL_STATIC_STORAGE.
+ *                  Members must be actual arrays, never pointers; sizeof binds
+ *                  each complete backing array's byte capacity.
  */
 #define ESY_PROTO_BIN_UART_CHANNEL_BIND_STATIC_RESOURCES(resources, storage)       \
   do {                                                                         \

@@ -12,7 +12,8 @@
 static inline bool esy_logger_task_resources_valid(const void *stack, uint32_t bytes,
     const esy_os_task_static_storage_t *control) {
   return stack && control && bytes > 0u && bytes <= 2048u &&
-      (uintptr_t)stack % ESY_OS_TASK_STACK_ALIGN == 0u;
+      (uintptr_t)stack % ESY_OS_TASK_STACK_ALIGN == 0u &&
+      (uintptr_t)control % ESY_OS_TASK_STATIC_STORAGE_ALIGN == 0u;
 }
 static inline esy_err_t esy_logger_delete_worker(void *task) {
   /* Before scheduler startup no worker can access its context or stack. */

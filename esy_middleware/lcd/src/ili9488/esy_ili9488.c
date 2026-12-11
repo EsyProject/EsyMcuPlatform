@@ -52,6 +52,10 @@ typedef struct {
 _Static_assert(ESY_LCD_PRIV_BYTES >= sizeof(esy_ili9488_ctx_t),
                "ESY_LCD_PRIV_BYTES too small for ILI9488 context");
 
+_Static_assert(_Alignof(esy_lcd_t) >= _Alignof(esy_ili9488_ctx_t) &&
+                   offsetof(esy_lcd_t, priv) % _Alignof(esy_ili9488_ctx_t) == 0u,
+               "Storage alignment is insufficient for esy_ili9488_ctx_t");
+
 static const uint8_t k_power_control_3[] = {0x33u};
 static const uint8_t k_vcom_control_1[] = {0x00u, 0x1eu, 0x80u};
 static const uint8_t k_frame_rate_control[] = {0xB0u};

@@ -343,6 +343,33 @@ void test_printf_orders_long_lines_across_cores_and_producer_migration(void) {
   TEST_ASSERT_EQUAL_INT(ESY_OK, esy_logger_backend_printf_deinit(&s_ctx.backend));
 }
 
+void test_printf_capacity_and_alignment_rejections_leave_storage_retryable(void) {
+  fake_esy_hal_system_get_ctx()->core_count = 2u;
+  esy_logger_backend_printf_static_resources_t exact = s_ctx.printf_resources;
+  s_ctx.printf_resources.pool_buffer_size = 2u * TEST_BLOCK_COUNT * TEST_BLOCK_SIZE - 1u;
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_logger_backend_printf_init(&s_ctx.backend, &s_ctx.printf_config));
+  s_ctx.printf_resources = exact;
+  s_ctx.printf_resources.pool_index_stack_count = 2u * TEST_BLOCK_COUNT - 1u;
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_logger_backend_printf_init(&s_ctx.backend, &s_ctx.printf_config));
+  s_ctx.printf_resources = exact;
+  s_ctx.printf_resources.ready_ring_slot_count = 2u * TEST_BLOCK_COUNT - 1u;
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_logger_backend_printf_init(&s_ctx.backend, &s_ctx.printf_config));
+  s_ctx.printf_resources = exact;
+  s_ctx.printf_resources.pool_index_stacks = (void *)((uint8_t *)exact.pool_index_stacks + 1u);
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_logger_backend_printf_init(&s_ctx.backend, &s_ctx.printf_config));
+  s_ctx.printf_resources = exact;
+  s_ctx.printf_resources.ready_ring_slots = (void *)((uint8_t *)exact.ready_ring_slots + 1u);
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_logger_backend_printf_init(&s_ctx.backend, &s_ctx.printf_config));
+  s_ctx.printf_resources = exact;
+  s_ctx.printf_resources.task_control_storage = (void *)((uint8_t *)exact.task_control_storage + 1u);
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_logger_backend_printf_init(&s_ctx.backend, &s_ctx.printf_config));
+  TEST_ASSERT_NULL(s_ctx.backend.ctx);
+  TEST_ASSERT_EQUAL_UINT32(0u, fake_esy_os_task_get_create_static_count());
+  s_ctx.printf_resources = exact;
+  TEST_ASSERT_EQUAL(ESY_OK, esy_logger_backend_printf_init(&s_ctx.backend, &s_ctx.printf_config));
+  TEST_ASSERT_EQUAL(ESY_OK, esy_logger_backend_printf_deinit(&s_ctx.backend));
+}
+
 void test_printf_fifo_order_survives_sequence_wrap(void) {
   fake_esy_hal_system_get_ctx()->core_count = 2u;
   TEST_ASSERT_EQUAL_INT(ESY_OK, esy_logger_backend_printf_init(&s_ctx.backend, &s_ctx.printf_config));

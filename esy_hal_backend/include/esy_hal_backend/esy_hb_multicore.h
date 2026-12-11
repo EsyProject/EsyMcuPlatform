@@ -70,6 +70,7 @@ extern esy_err_t esy_hb_multicore_start_core(uint8_t core_id,
  * @param[in]  buf       Caller-owned backing storage of item_size * (depth + 1)
  *                      bytes, including one reserved slot.
  * @param[in]  buf_size  Actual backing capacity in bytes.
+ *                      The range must not wrap or overlap queue.
  *
  * The first queue object may contain uninitialized storage. Stop both endpoints
  * before init/reinit/deinit. Successful init permits internally synchronized
@@ -77,6 +78,7 @@ extern esy_err_t esy_hb_multicore_start_core(uint8_t core_id,
  *
  * @retval ESY_OK Success
  * @retval ESY_ERR_NO_MEM Insufficient backing capacity; no state is changed.
+ * @retval ESY_ERR_INVALID_ARG Invalid parameters or backing address range.
  * @retval <0     Error code
  */
 extern esy_err_t esy_hb_multicore_queue_init(esy_multicore_queue_t *queue,

@@ -951,6 +951,60 @@ static void test_gatt_register_capacity_and_unsupported_writes_fail_without_part
     close_binding();
 }
 
+static void test_factory_rejects_misaligned_wrapping_and_overlapping_backing_storage(void)
+{
+    s_ctx.resources.links = (esy_ble_btstack_link_t *)(void *)((uint8_t *)s_ctx.links + 1u);
+    assert(esy_ble_btstack_provider(&s_ctx.adapter, &s_ctx.config, &s_ctx.provider) == ESY_ERR_INVALID_ARG);
+    assert(s_ctx.adapter.owner == NULL);
+    s_ctx.resources.links = s_ctx.links;
+    s_ctx.resources.attribute_database = (uint8_t *)(UINTPTR_MAX - 1u);
+    assert(esy_ble_btstack_provider(&s_ctx.adapter, &s_ctx.config, &s_ctx.provider) == ESY_ERR_INVALID_ARG);
+    assert(s_ctx.adapter.owner == NULL);
+    s_ctx.resources.attribute_database = s_ctx.database;
+    s_ctx.resources.read_buffer = s_ctx.database;
+    assert(esy_ble_btstack_provider(&s_ctx.adapter, &s_ctx.config, &s_ctx.provider) == ESY_ERR_INVALID_ARG);
+    s_ctx.resources.read_buffer = s_ctx.read_buffer;
+    bind();
+    close_binding();
+}
+
+static void test_public_database_sizing_matches_uuid_and_notify_capacity_boundaries(void)
+{
+    static const uint8_t k_uuid_lengths[] = {2u, ESY_BLE_UUID_MAX};
+    for (size_t service_index = 0u; service_index < sizeof(k_uuid_lengths); ++service_index) {
+        for (size_t characteristic_index = 0u; characteristic_index < sizeof(k_uuid_lengths); ++characteristic_index) {
+            for (unsigned notify = 0u; notify < 2u; ++notify) {
+                for (int extra = -1; extra <= 1; ++extra) {
+                    reset_fixture();
+                    s_ctx.service.uuid.length = k_uuid_lengths[service_index];
+                    s_ctx.characteristics[0].uuid.length = k_uuid_lengths[characteristic_index];
+                    if (notify == 0u) {
+                        s_ctx.characteristics[0].properties &= ~ESY_BLE_GATT_NOTIFY;
+                    }
+                    s_ctx.service.characteristic_count = 1u;
+                    size_t required = ESY_BLE_BTSTACK_EMPTY_DATABASE_BYTES +
+                        ESY_BLE_BTSTACK_SERVICE_BYTES(s_ctx.service.uuid.length) +
+                        ESY_BLE_BTSTACK_CHARACTERISTIC_BYTES(s_ctx.characteristics[0].uuid.length,
+                                                             s_ctx.characteristics[0].properties);
+                    s_ctx.resources.attribute_database_size = (size_t)((int)required + extra);
+                    memset(s_ctx.database, 0xa5, sizeof(s_ctx.database));
+                    bind();
+                    esy_err_t result = esy_ble_gatt_register(&s_ctx.ble, &s_ctx.service);
+                    assert(result == (extra < 0 ? ESY_ERR_NO_MEM : ESY_OK));
+                    if (extra < 0) {
+                        assert(s_ctx.service.handle == 0u && s_ctx.characteristics[0].value_handle == 0u);
+                        assert(s_ctx.database[1] == 0u && s_ctx.database[2] == 0u);
+                    } else {
+                        assert(s_ctx.database[required - 2u] == 0u && s_ctx.database[required - 1u] == 0u);
+                    }
+                    assert(s_ctx.database[s_ctx.resources.attribute_database_size] == 0xa5u);
+                    close_binding();
+                }
+            }
+        }
+    }
+}
+
 static void test_gatt_unregister_requires_same_identity_and_lifo_and_clears_removed_handles(void)
 {
     bind();
@@ -1493,6 +1547,8 @@ int main(void)
         test_ccc_is_per_link_and_disconnect_clears_subscription_before_handle_reuse,
         test_ccc_validates_offset_value_capacity_and_encryption_before_mutation,
         test_gatt_register_capacity_and_unsupported_writes_fail_without_partial_schema,
+        test_public_database_sizing_matches_uuid_and_notify_capacity_boundaries,
+        test_factory_rejects_misaligned_wrapping_and_overlapping_backing_storage,
         test_gatt_unregister_requires_same_identity_and_lifo_and_clears_removed_handles,
         test_bond_enumeration_unpair_uses_native_cache_api_and_reports_durable_failure,
         test_pairing_completion_checks_durable_flush_before_reporting_bond,

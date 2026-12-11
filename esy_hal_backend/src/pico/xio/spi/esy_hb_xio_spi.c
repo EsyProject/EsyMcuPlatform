@@ -93,6 +93,10 @@ typedef struct {
 _Static_assert(ESY_SPI_PRIV_BYTES >= sizeof(esy_xio_spi_ctx_t),
                "spi->backend.bytes is too small for esy_xio_spi_ctx_t");
 
+_Static_assert(_Alignof(esy_spi_t) >= _Alignof(esy_xio_spi_ctx_t) &&
+                   offsetof(esy_spi_t, backend) % _Alignof(esy_xio_spi_ctx_t) == 0u,
+               "Storage alignment is insufficient for esy_xio_spi_ctx_t");
+
 static inline esy_xio_spi_ctx_t *get_ctx(esy_spi_t *spi) {
   return (esy_xio_spi_ctx_t *)(void *)(spi->backend.bytes);
 }

@@ -54,6 +54,9 @@ explicit support-source paths point to their domain locations.
 Each public header defines its buffer, range, ownership and concurrency
 requirements. Sequence comparisons have explicit range constraints; SHA-256
 defines initialization, restart and finalization behavior for caller-owned state.
+The insertion sorter uses native-size array indices and no workspace; it ignores
+unrepresentable byte counts, wrapping address ranges and misaligned arrays before
+access. It remains intended for small arrays with O(N squared) worst-case work.
 
 ## Resource Model
 

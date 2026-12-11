@@ -369,10 +369,20 @@ esy_err_t esy_network_lwip_init(esy_network_lwip_t *handle,
   if ((config->owner_enter == NULL) != (config->owner_leave == NULL)) {
     return ESY_ERR_INVALID_ARG;
   }
+  uintptr_t buffer = (uintptr_t)resources->rx_buffer;
+  uintptr_t owner = (uintptr_t)handle;
+  if (resources->rx_buffer_size > UINTPTR_MAX - buffer ||
+      (buffer <= owner ? owner - buffer < resources->rx_buffer_size :
+                         buffer - owner < sizeof(*handle))) {
+    return ESY_ERR_INVALID_ARG;
+  }
   if (ctx->initialized) return ESY_ERR_STATE;
+  esy_ring_buffer_t rx_ring;
+  esy_err_t result = esy_ring_buffer_init(&rx_ring, resources->rx_buffer,
+                                         resources->rx_buffer_size);
+  if (result != ESY_OK) return result;
   memset(ctx, 0, sizeof(*ctx));
-  (void)esy_ring_buffer_init(&ctx->rx_ring, resources->rx_buffer,
-                             resources->rx_buffer_size);
+  ctx->rx_ring = rx_ring;
   ctx->initialized = true;
   ctx->progress = config->progress;
   ctx->progress_context = config->progress_context;

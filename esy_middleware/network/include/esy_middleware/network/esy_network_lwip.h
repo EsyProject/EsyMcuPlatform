@@ -98,7 +98,11 @@ typedef struct {
 /**
  * @brief Initialize a zero-initialized handle without network I/O/allocation.
  * @return OK, INVALID_ARG, or STATE for a repeated init. Failure preserves the
- * input handle and borrows nothing. RX storage is exclusive until deinit.
+ * input handle and borrows nothing. RX storage is exclusive until deinit;
+ * its address range must not wrap or overlap the handle. Size its power-of-two
+ * ring for receive bursts between owner reads. A full ring retains pending
+ * native receive data and applies transport backpressure; it does not enlarge
+ * a borrowing protocol's separate complete-frame workspace.
  */
 esy_err_t esy_network_lwip_init(esy_network_lwip_t *handle,
                             const esy_network_lwip_config_t *config);

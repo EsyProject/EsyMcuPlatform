@@ -103,6 +103,10 @@ typedef struct esy_os_queue_static_storage_s {
  *
  * Uses caller-provided memory for the underlying data buffer, and caller-provided
  * opaque storage for the internal static control block.
+ * item_size and max_items must fit the native OS count type and their product
+ * must fit SIZE_MAX; otherwise INVALID_ARG is returned before provider access.
+ * The buffer length is a caller precondition, since this API has no length
+ * argument. Use an array of max_items items, or checked byte multiplication.
  *
  * @param[in]  item_size     Size of a single queue item in bytes.
  * @param[in]  max_items     Maximum number of items the queue can hold (must be > 0).

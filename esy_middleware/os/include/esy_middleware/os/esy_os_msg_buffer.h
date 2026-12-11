@@ -69,6 +69,24 @@ extern "C" {
  */
 #define ESY_OS_MSG_BUFFER_STATIC_STORAGE_ALIGN 8u
 
+/** @brief Conservative per-message header budget for supported OS ports.
+ * Accommodates standard unsigned native length fields, including a field wider
+ * than size_t. The compiled provider checks the bound. This budget does not
+ * include the one-byte ring sentinel. */
+#define ESY_OS_MSG_BUFFER_MESSAGE_OVERHEAD_BYTES sizeof(uintmax_t)
+
+/** @brief Backing bytes for payload_bytes total payload in message_count messages.
+ * Both arguments are size_t-compatible nonnegative counts; message_count must
+ * be positive. Evaluate only when message_count <=
+ * (SIZE_MAX - 1 - payload_bytes) / ESY_OS_MSG_BUFFER_MESSAGE_OVERHEAD_BYTES and
+ * payload_bytes < SIZE_MAX. Every individual payload must fit the configured
+ * native message length type; send rejects nonrepresentable sizes.
+ * Declare an actual byte array of this size; a pointer has no capacity metadata.
+ */
+#define ESY_OS_MSG_BUFFER_BYTES(payload_bytes, message_count) \
+  ((size_t)(payload_bytes) + (size_t)(message_count) * \
+      ESY_OS_MSG_BUFFER_MESSAGE_OVERHEAD_BYTES + 1u)
+
 /* -------------------------------------------------------------------------- */
 /* Opaque types                                                               */
 /* -------------------------------------------------------------------------- */
@@ -105,6 +123,9 @@ typedef struct esy_os_msg_buffer_static_storage_s {
  * Uses caller-provided:
  * - A data storage area @p buffer_mem of at least @p capacity_bytes
  * - An opaque static storage object @p storage
+ *
+ * Reserve one sentinel byte plus one header per simultaneous message; use
+ * ESY_OS_MSG_BUFFER_BYTES for a provider-independent conservative byte budget.
  *
  * @param[in]  capacity_bytes Backing allocation in bytes; must exceed native message-length overhead + 1.
  * @param[in]  buffer_mem     Caller-provided data buffer (size >= capacity_bytes).
@@ -150,6 +171,8 @@ extern esy_err_t esy_os_msg_buffer_reset(esy_os_msg_buffer_t *mbuf);
  * @brief Send a single message (task context, may block).
  *
  * A send succeeds only if the *entire* message can be written into the buffer.
+ * A length whose header addition overflows or which does not fit the native
+ * length field returns INVALID_ARG without consuming input or queue space.
  *
  * Timeout convention:
  * - timeout_ms = 0         : return immediately
@@ -217,6 +240,7 @@ extern size_t esy_os_msg_buffer_next_msg_size(const esy_os_msg_buffer_t *mbuf);
  *
  * Succeeds only if the entire message can fit into the buffer at the time of call.
  * If not enough space is available, returns ESY_ERR_NO_MEM immediately.
+ * Unrepresentable/overflowing message lengths return INVALID_ARG unchanged.
  *
  * @param[in]  mbuf       Message buffer handle.
  * @param[in]  msg        Pointer to message bytes to send.

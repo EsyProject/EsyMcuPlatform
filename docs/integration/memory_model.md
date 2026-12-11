@@ -48,6 +48,47 @@ it may disable dynamic object creation when every selected dependency supports
 that configuration. This is a property of the selected build, rather than a
 claim that every optional SDK or software provider is allocation-free.
 
+## Sizing and checking caller-owned storage
+
+Declare fixed handles and OS control storage with their public types. Their
+implementation checks the private capacity at compilation and, for typed
+overlays, also checks alignment. Keep storage overrides identical in every
+library and consumer translation unit and rebuild them together after changes.
+
+For configurable backing storage, choose the business limits first: queued
+items, maximum complete packets, simultaneous registrations or cached payloads.
+Use the owning public header's formula, type or declaration macro to translate
+those limits into bytes. Existing bind macros derive capacities from actual
+arrays. When binding manually, use `sizeof(array)` for byte capacity and
+`sizeof(array) / sizeof(array[0])` for element counts; `sizeof(pointer)` does not
+describe its backing allocation. The module header owns numeric limits and
+alignment requirements; usage examples do not define additional defaults.
+
+Static allocation alone does not check business capacity at compilation. Init
+checks the requirements known at that point; registration, receive and write
+operations check their actual demand later. Initialization success therefore
+does not prove that the configured maximum workload fits. Check each operation's
+documented error and recovery behavior: configuration errors, exhausted
+workspace and ordinary queue backpressure can have different results. A failed
+receive may already have consumed bytes or closed a connection. Buffers must
+name real accessible objects of at least the declared size; a pointer-and-size
+API cannot reliably detect a falsely enlarged capacity.
+
+Validate relevant short, exact and sufficient capacities, arithmetic overflow,
+alignment and post-failure state through module tests. Fixed reserves need
+compilation with the actual backend/provider configuration. Budget complete
+aggregate objects with `sizeof` to include padding, then account separately for
+task stacks, other backing arrays, shared library state and provider resources.
+
+On the target, exercise maximum expected bursts, slow consumers, concurrent
+sessions, large inputs and error recovery. Use the OS wrapper's available stack
+observations together with call-path analysis, including callbacks, formatting
+and applicable interrupt/FPU costs. Record the device, build/provider options,
+scenario and observed margin. One high-water reading cannot prove all paths
+safe; no universal stack margin or provider-memory budget is prescribed.
+Provider allocation peaks, fragmentation and cleanup remain part of the target
+measurement even when every wrapper handle is statically allocated.
+
 ## LVGL: fixed RAM pool, dynamic GUI objects
 
 The [LVGL adapter](../../esy_middleware/lvgl/README.md) requires the built-in

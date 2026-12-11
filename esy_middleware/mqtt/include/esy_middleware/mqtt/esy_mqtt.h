@@ -58,7 +58,15 @@ typedef struct {
   uint16_t length;  /**< Number of bytes, not code points. */
 } esy_mqtt_string_t;
 
-/** @brief Packet storage, exclusively borrowed until successful deinit. */
+/**
+ * @brief Packet storage, exclusively borrowed until successful deinit.
+ * Provision the largest complete inbound MQTT packet, including its fixed
+ * header, topic, optional packet ID and payload. The minimum only permits init;
+ * an oversized inbound packet returns NO_MEM and ends the session. For PUBLISH,
+ * remaining bytes are 2 + topic bytes + (QoS 1 ? 2 : 0) + payload bytes; allow
+ * up to five additional fixed-header bytes. Use sizeof on the actual array.
+ * The buffer must have a nonwrapping address range disjoint from the client.
+ */
 typedef struct {
   uint8_t *network_buffer; /**< Writable buffer; no initial contents required. */
   size_t network_buffer_size; /**< At least ESY_MQTT_MIN_BUFFER_SIZE bytes. */

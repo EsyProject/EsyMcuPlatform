@@ -147,8 +147,9 @@ NOT_SUPPORTED. Product schema versions belong in product-defined values.
 ## Resource Model
 
 Two caller buffers of `buffer_size` bytes each hold working and scratch snapshots.
-Effective capacity is the lesser of that size and file capacity, bounded by
-UINT32_MAX. The header costs 16 bytes; each entry costs `8 + key + value` bytes.
+Effective capacity is the lesser of that size and file capacity. Size both for
+the largest expected complete snapshot using the formula and bounds documented
+on `esy_settings_static_resources_t` in the public header.
 The file/provider owns any additional workspace; neither is initialized or
 destroyed by Settings. There is no hidden committed copy, timer, pool or worker.
 

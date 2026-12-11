@@ -43,7 +43,9 @@ typedef struct {
 
 /** @brief Caller-owned request slots; count is power-of-two, at least two.
  * Usable capacity is count-1, including any active request. Keep slots alive
- * and do not modify them until successful core deinit.
+ * and do not modify them until successful core deinit. Reserve count elements
+ * aligned to esy_dma_scheduler_request_t; total bytes must fit UINT32_MAX and
+ * SIZE_MAX. Invalid capacity/alignment returns INVALID_ARG before writing slots.
  */
 typedef struct {
     esy_dma_scheduler_request_t *request_storage;

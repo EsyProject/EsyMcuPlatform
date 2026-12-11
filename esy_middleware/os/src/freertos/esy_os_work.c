@@ -63,6 +63,26 @@ _Static_assert(sizeof(esy_os_work_queue_t) <= ESY_OS_WORK_QUEUE_INTERNAL_STORAGE
                "Work queue storage is too small");
 _Static_assert(sizeof(esy_os_delayed_work_t) <= ESY_OS_DELAYED_WORK_INTERNAL_STORAGE_BYTES,
                "Delayed work storage is too small");
+_Static_assert(_Alignof(esy_os_work_queue_static_storage_t) >=
+                   _Alignof(esy_os_task_static_storage_t) &&
+                   _Alignof(esy_os_work_queue_static_storage_t) >=
+                   _Alignof(esy_os_queue_static_storage_t),
+               "Packed queue native storage alignment is insufficient");
+_Static_assert(ESY_OS_WORK_QUEUE_INTERNAL_STORAGE_BYTES %
+                   _Alignof(esy_os_task_static_storage_t) == 0u &&
+                   ESY_OS_WORK_QUEUE_INTERNAL_STORAGE_BYTES %
+                   _Alignof(esy_os_queue_static_storage_t) == 0u,
+               "Packed queue control-block offsets must remain aligned");
+_Static_assert(_Alignof(esy_os_delayed_work_static_storage_t) >=
+                   _Alignof(esy_os_work_static_storage_t) &&
+                   _Alignof(esy_os_delayed_work_static_storage_t) >=
+                   _Alignof(esy_os_timer_static_storage_t),
+               "Packed delayed work native storage alignment is insufficient");
+_Static_assert(ESY_OS_DELAYED_WORK_INTERNAL_STORAGE_BYTES %
+                   _Alignof(esy_os_work_static_storage_t) == 0u &&
+                   ESY_OS_DELAYED_WORK_INTERNAL_STORAGE_BYTES %
+                   _Alignof(esy_os_timer_static_storage_t) == 0u,
+               "Packed delayed work control-block offsets must remain aligned");
 _Static_assert(ESY_OS_TASK_STATIC_STORAGE_BYTES % ESY_OS_QUEUE_STATIC_STORAGE_ALIGN == 0,
                "Packed queue storage must remain aligned");
 _Static_assert(ESY_OS_WORK_STATIC_STORAGE_BYTES % ESY_OS_TIMER_STATIC_STORAGE_ALIGN == 0,

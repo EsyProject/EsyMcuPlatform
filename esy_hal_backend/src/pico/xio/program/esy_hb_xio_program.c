@@ -48,8 +48,14 @@ typedef struct {
 
 _Static_assert(sizeof(program_runtime_t) <= ESY_XIO_PROGRAM_STORAGE_BYTES,
                "Program storage cannot hold the Pico provider");
+
+_Static_assert(_Alignof(esy_xio_program_t) >= _Alignof(program_runtime_t),
+               "Storage alignment is insufficient for program_runtime_t");
 _Static_assert(sizeof(program_sm_runtime_t) <= ESY_XIO_PROGRAM_SM_STORAGE_BYTES,
                "State-machine storage cannot hold the Pico provider");
+
+_Static_assert(_Alignof(esy_xio_program_sm_t) >= _Alignof(program_sm_runtime_t),
+               "Storage alignment is insufficient for program_sm_runtime_t");
 
 static program_runtime_t *program_runtime(esy_xio_program_t *program) {
   return (program_runtime_t *)(void *)program->bytes;

@@ -208,6 +208,12 @@ constraint pointer arrays. Registered names, operations, contexts, dependency
 arrays, backend objects, and coordinator objects must remain valid until
 deinitialization.
 
+Each pointer pool is sized independently by the maximum simultaneous registered
+objects of that kind; the declaration macro chooses the same capacity for all
+four. Bind actual arrays so their lengths are derived with `sizeof`. Init rejects
+misaligned arrays and overflowing byte/address ranges before clearing storage.
+Registration returns NO_MEM when its pool is full and preserves the input object.
+
 ## Verification
 
 Run the focused host suites:

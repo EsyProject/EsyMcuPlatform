@@ -12,7 +12,8 @@
 
 esy_err_t esy_ring_buffer_init(esy_ring_buffer_t *rb, uint8_t *buffer,
                                uint32_t capacity) {
-  if (!rb || !buffer || !esy_is_power_of_two_u32(capacity)) {
+  if (!rb || !buffer || !esy_is_power_of_two_u32(capacity) ||
+      capacity > UINTPTR_MAX - (uintptr_t)buffer) {
     return ESY_ERR_INVALID_ARG;
   }
 

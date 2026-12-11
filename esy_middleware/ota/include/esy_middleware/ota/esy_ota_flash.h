@@ -39,7 +39,7 @@ typedef struct {
 /** @brief Caller-owned native programming cache, borrowed until provider deinit. */
 typedef struct {
     uint8_t *cache_buffer; /**< Writable cache disjoint from core's last-block memory. */
-    size_t cache_size; /**< Nonzero, at most UINT32_MAX; a multiple of program size. */
+    size_t cache_size; /**< Nonzero, at most UINT32_MAX; begin requires a multiple of HAL program_size (at least one unit). */
 } esy_ota_flash_static_resources_t;
 
 /** @brief Descriptor copied by init; backing cache remains borrowed. */

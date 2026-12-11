@@ -60,6 +60,10 @@ typedef struct {
 _Static_assert(ESY_SPI_PRIV_BYTES >= sizeof(rp2040_spi_ctx_t),
                "spi->backend.bytes is too small for rp2040_spi_ctx_t");
 
+_Static_assert(_Alignof(esy_spi_t) >= _Alignof(rp2040_spi_ctx_t) &&
+                   offsetof(esy_spi_t, backend) % _Alignof(rp2040_spi_ctx_t) == 0u,
+               "Storage alignment is insufficient for rp2040_spi_ctx_t");
+
 /* Task lifecycle is serialized per handle. Atomic controller claims exclude
  * competing handles across cores before any board or native side effects. */
 typedef struct {

@@ -26,8 +26,12 @@
 #define configNUMBER_OF_CORES 1
 #endif
 #define configSUPPORT_STATIC_ALLOCATION 1
+#ifndef configSTACK_DEPTH_TYPE
 #define configSTACK_DEPTH_TYPE uint32_t
+#endif
+#ifndef configMESSAGE_BUFFER_LENGTH_TYPE
 #define configMESSAGE_BUFFER_LENGTH_TYPE size_t
+#endif
 #define INCLUDE_xTimerPendFunctionCall 1
 #define INCLUDE_vTaskSuspend 1
 #define INCLUDE_eTaskGetState 1
@@ -41,7 +45,10 @@
 #define portMAX_DELAY ((TickType_t)~(TickType_t)0)
 #define pdMS_TO_TICKS(ms) ((TickType_t)((uint64_t)(ms)*configTICK_RATE_HZ/1000u))
 typedef int BaseType_t;
-typedef uint32_t UBaseType_t;
+#ifndef TEST_UBASE_TYPE
+#define TEST_UBASE_TYPE uint32_t
+#endif
+typedef TEST_UBASE_TYPE UBaseType_t;
 typedef TEST_TICK_TYPE TickType_t;
 typedef uint32_t StackType_t;
 typedef void *TaskHandle_t;

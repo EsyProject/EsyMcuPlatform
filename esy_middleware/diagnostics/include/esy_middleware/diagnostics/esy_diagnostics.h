@@ -55,8 +55,8 @@ typedef struct {
 
 /** @brief Immutable caller-owned inventory; descriptors/names are borrowed. */
 typedef struct {
-    const esy_diagnostics_entry_t *entries; /**< Array; NULL permitted only for count zero. */
-    size_t count; /**< Entry count, at most UINT32_MAX; duplicate names are invalid. */
+    const esy_diagnostics_entry_t *entries; /**< Naturally aligned typed array; NULL permitted only for count zero. */
+    size_t count; /**< At most UINT32_MAX and SIZE_MAX/sizeof(*entries); duplicate names are invalid. */
 } esy_diagnostics_static_resources_t;
 
 /** @brief Initialization descriptor, copied without querying any source. */

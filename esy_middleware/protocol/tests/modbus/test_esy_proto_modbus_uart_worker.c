@@ -1172,6 +1172,27 @@ static esy_proto_modbus_uart_master_worker_config_t regression_config(void) {
   return cfg;
 }
 
+void test_workers_reject_wrapping_stack_ranges_before_creating_tasks(void) {
+  esy_proto_modbus_uart_master_worker_config_t master = regression_config();
+  esy_proto_modbus_uart_master_worker_t *master_worker = NULL;
+  master.static_resources.task_stack_buffer =
+      (void *)(UINTPTR_MAX - ESY_OS_TASK_STACK_ALIGN + 1u);
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG,
+      esy_proto_modbus_uart_master_worker_create(&master, &s_master_storage, &master_worker));
+  TEST_ASSERT_NULL(master_worker);
+  esy_proto_modbus_uart_slave_worker_config_t slave =
+      esy_proto_modbus_uart_slave_worker_default_cfg();
+  slave.uart = &s_uart;
+  slave.on_request = fake_slave_request;
+  attach_slave_storage(&slave);
+  slave.static_resources.task_stack_buffer = master.static_resources.task_stack_buffer;
+  esy_proto_modbus_uart_slave_worker_t *slave_worker = NULL;
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG,
+      esy_proto_modbus_uart_slave_worker_create(&slave, &s_slave_storage, &slave_worker));
+  TEST_ASSERT_NULL(slave_worker);
+  TEST_ASSERT_EQUAL_UINT32(0u, fake_esy_os_task_get_create_static_count());
+}
+
 void test_master_async_tx_failure_completes_without_response_timeout(void) {
   esy_proto_modbus_uart_master_worker_config_t cfg = regression_config();
   esy_proto_modbus_uart_master_worker_t *gw = NULL;

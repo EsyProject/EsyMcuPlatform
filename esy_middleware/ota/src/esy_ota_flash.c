@@ -42,6 +42,9 @@ _Static_assert(ESY_IMAGE_SHA256_BYTES == ESY_FIRMWARE_SHA256_BYTES, "Image hash 
 _Static_assert(ESY_IMAGE_SIGNATURE_BYTES == ESY_FIRMWARE_SIGNATURE_BYTES, "Image signature size mismatch");
 _Static_assert(ESY_OTA_FLASH_STORAGE_BYTES >= sizeof(esy_ota_flash_ctx_t),
                "ESY_OTA_FLASH_STORAGE_BYTES too small");
+_Static_assert(_Alignof(esy_ota_flash_t) >= _Alignof(esy_ota_flash_ctx_t) &&
+               offsetof(esy_ota_flash_t, storage.bytes) % _Alignof(esy_ota_flash_ctx_t) == 0u,
+               "OTA Flash handle alignment is insufficient");
 
 static inline esy_ota_flash_ctx_t *ota_ctx(esy_ota_flash_t *ota) {
   return (esy_ota_flash_ctx_t *)(void *)ota->storage.bytes;

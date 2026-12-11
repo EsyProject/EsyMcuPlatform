@@ -59,9 +59,14 @@ _Static_assert(sizeof(esy_proto_modbus_uart_master_worker_t) <=
     ESY_PROTO_MODBUS_UART_MASTER_WORKER_STORAGE_BYTES, "Master worker storage too small");
 _Static_assert(sizeof(esy_proto_modbus_uart_slave_worker_t) <=
     ESY_PROTO_MODBUS_UART_SLAVE_WORKER_STORAGE_BYTES, "Slave worker storage too small");
+_Static_assert(_Alignof(esy_proto_modbus_uart_master_worker_storage_t) >=
+    _Alignof(esy_proto_modbus_uart_master_worker_t), "Master worker storage is misaligned");
+_Static_assert(_Alignof(esy_proto_modbus_uart_slave_worker_storage_t) >=
+    _Alignof(esy_proto_modbus_uart_slave_worker_t), "Slave worker storage is misaligned");
 
 static bool stack_is_valid(const void *stack, size_t capacity, uint32_t required) {
   return stack && required != 0u && capacity >= required &&
+      capacity <= UINTPTR_MAX - (uintptr_t)stack &&
       (uintptr_t)stack % ESY_OS_TASK_STACK_ALIGN == 0u;
 }
 

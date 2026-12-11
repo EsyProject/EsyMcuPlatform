@@ -831,6 +831,14 @@ must occupy disjoint, nonwrapping address ranges. UART RX stream storage must
 also remain disjoint from all protocol buffers. Invalid storage is rejected
 before provider I/O or handle modification.
 
+For standalone Modbus managers, choose queue capacity in requests and size each
+typed slot/payload array for that count. ADU workspace must hold at least the
+codec's selected-frame minimum. Size larger transfers from the public RTU/TCP
+layout; accepted requests that exceed the supplied workspace still complete
+with the existing `TRANSPORT_ERROR` status when built, before provider TX. Slave
+responses exceeding the callback's PDU or ADU capacity are discarded. Init
+rejects invalid typed-array alignment and wrapping storage ranges.
+
 JSON channel storage initially requires `{0}`; init failure preserves it and
 successful deinit returns it to zero. Its config, resource descriptor, handle,
 RX body buffer and TX frame buffer must occupy pairwise disjoint, nonwrapping

@@ -306,6 +306,11 @@ no allocator expansion or OS/libc allocator is enabled by this adapter.
 
 ## Verification
 
+Storage regressions reject misaligned context, event array and native control
+blocks before access, then verify that valid storage can be retried. Drawing
+buffer tests cover a row one byte short, invalid alignment and overlapping
+double buffers. Host results do not establish GUI/provider stack margins.
+
 Run `./setup.sh` once from the platform repository root to prepare the cached
 software providers, including LVGL. The paths and commands below are relative to
 this module.

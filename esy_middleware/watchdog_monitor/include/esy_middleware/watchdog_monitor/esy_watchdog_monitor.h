@@ -83,7 +83,7 @@ typedef struct {
       *task_control_storage; /**< Monitor task control storage. */
   esy_watchdog_monitor_task_slot_t
       *task_slots;          /**< Static slots for registered task reports. */
-  uint32_t task_slot_count; /**< Number of entries in @ref task_slots (>0). */
+  uint32_t task_slot_count; /**< Slot count; same bounds as esy_watchdog_monitor_core_resources_t::task_slot_count. */
 } esy_watchdog_monitor_static_resources_t;
 
 /**

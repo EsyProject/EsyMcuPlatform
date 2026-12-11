@@ -16,6 +16,25 @@ extern "C" {
 /** Private adapter storage capacity; native types are deliberately hidden. */
 #define ESY_BLE_BTSTACK_STORAGE_SIZE 512u
 
+/** @brief Empty attribute database bytes, including version and end marker. */
+#define ESY_BLE_BTSTACK_EMPTY_DATABASE_BYTES 3u
+/**
+ * @brief Additional database bytes for one service with a 2- or 16-byte UUID.
+ * The macro sizes storage only; it does not validate a service definition.
+ */
+#define ESY_BLE_BTSTACK_SERVICE_BYTES(uuid_bytes) (8u + (size_t)(uuid_bytes))
+/**
+ * @brief Additional database bytes for one characteristic and its optional CCC.
+ * @param uuid_bytes UUID length, exactly 2 or 16 bytes.
+ * @param properties Characteristic property mask; NOTIFY adds a CCC attribute.
+ * Start with EMPTY_DATABASE_BYTES, add SERVICE_BYTES for every service, then
+ * CHARACTERISTIC_BYTES for every characteristic. The total must fit UINT16_MAX.
+ * Dynamic characteristic values use callbacks and consume no database bytes.
+ */
+#define ESY_BLE_BTSTACK_CHARACTERISTIC_BYTES(uuid_bytes, properties) \
+    (17u + 2u * (size_t)(uuid_bytes) + \
+     (((properties) & ESY_BLE_GATT_NOTIFY) != 0u ? 10u : 0u))
+
 /** Caller-owned link slot, implementation-owned between init and deinit. */
 typedef struct {
     esy_ble_connection_t connection; /**< Private native HCI handle. */
@@ -29,10 +48,15 @@ typedef struct {
     uint16_t value_handle; /**< Private characteristic value handle. */
 } esy_ble_btstack_subscription_t;
 
-/** Aggregate caller-owned backing storage; contents need not be initialized. */
+/**
+ * @brief Aggregate caller-owned backing storage; contents need not be initialized.
+ * Typed arrays require their natural alignment. All spans must be nonwrapping,
+ * pairwise disjoint and disjoint from the adapter. Invalid spans return INVALID_ARG
+ * from provider() before any storage changes. Keep them alive until core deinit.
+ */
 typedef struct {
     uint8_t *attribute_database; /**< Required byte buffer; >=3 and <=UINT16_MAX. */
-    size_t attribute_database_size; /**< Capacity including version/end marker. */
+    size_t attribute_database_size; /**< Use the database sizing macros; registration returns NO_MEM if short. */
     esy_ble_gatt_service_t **services; /**< Required service pointer slots. */
     size_t service_capacity; /**< Nonzero service registration capacity. */
     esy_ble_btstack_link_t *links; /**< Required native link tracking slots. */

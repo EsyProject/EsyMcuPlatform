@@ -27,7 +27,12 @@ typedef struct {
       uint8_t bytes[8u]; /**< Opaque ready-ring slot bytes. */
 } esy_logger_backend_printf_ready_slot_t;
 
-/** @brief Borrowed pool and queue storage; no task resources. */
+/** @brief Borrowed pool and queue storage; no task resources.
+ * For the caller-driven core reserve pool_block_count * block_size payload
+ * bytes and pool_block_count index entries and ready slots. The OS adapter
+ * needs that budget per runtime core. Index and slot pointers must satisfy
+ * their declared type alignment. Short or misaligned resources return
+ * INVALID_ARG before use; init failure leaves the backend unbound. */
 typedef struct {
   uint8_t *pool_buffers; /**< Backing bytes for per-core log block pools. */
   size_t pool_buffer_size; /**< Total bytes in @ref pool_buffers. */
@@ -39,7 +44,7 @@ typedef struct {
 } esy_logger_backend_printf_core_resources_t;
 /** @brief Buffer and transport configuration. */
 typedef struct {
-  size_t   block_size;         /**< Maximum bytes per log entry (block size). */
+  size_t   block_size;         /**< Bytes per block, 1..128; longer frontend lines use multiple blocks. */
   uint32_t pool_block_count;   /**< Number of blocks per core
                                     (power of two, 2..8). */
   esy_logger_backend_printf_core_resources_t

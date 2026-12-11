@@ -12,6 +12,28 @@
 
 #define TEST_TRACE_CAPACITY 64u
 
+void test_smf_rejects_invalid_table_byte_range_before_reading_states(void) {
+  esy_smf_t machine = {0};
+  esy_smf_state_t state = {ESY_SMF_STATE_NONE, ESY_SMF_STATE_NONE, NULL, NULL, NULL};
+  esy_smf_config_t config = {
+      .states = (const esy_smf_state_t *)(UINTPTR_MAX - _Alignof(esy_smf_state_t) + 1u),
+      .state_count = 1u,
+  };
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_smf_init(&machine, &config));
+  config.states = (const esy_smf_state_t *)((const uint8_t *)&state + 1u);
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_smf_init(&machine, &config));
+#if SIZE_MAX <= UINT32_MAX
+  config.states = &state;
+  config.state_count = UINT32_MAX - 1u;
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_smf_init(&machine, &config));
+#endif
+  TEST_ASSERT_EQUAL(ESY_SMF_UNINITIALIZED, machine.status);
+  config.states = &state;
+  config.state_count = 1u;
+  TEST_ASSERT_EQUAL(ESY_OK, esy_smf_init(&machine, &config));
+  TEST_ASSERT_EQUAL(ESY_OK, esy_smf_deinit(&machine));
+}
+
 enum {
   ROOT,
   BRANCH,

@@ -92,6 +92,10 @@ python3 -B "${ROOT_DIR}/esy_middleware/io_scheduler/tests/test_coverage_gate.py"
 python3 -B "${ROOT_DIR}/esy_middleware/logger/tests/test_cmake_consumer.py"
 python3 -B "${ROOT_DIR}/esy_middleware/os/tests/test_cmake_consumer.py"
 python3 -B "${ROOT_DIR}/esy_middleware/os/tests/test_coverage_sources.py"
+ruby "${ROOT_DIR}/tools/quality/run_module_tests.rb" \
+  "${ROOT_DIR}/esy_middleware/os/tests" \
+  "${ROOT_DIR}/esy_middleware/os/tests/build/storage-boundaries" \
+  test:all --mixin=storage_boundaries.yml
 python3 -B "${ROOT_DIR}/esy_middleware/power_manager/tests/test_cmake_consumer.py"
 python3 -B "${ROOT_DIR}/esy_middleware/power_manager/tests/test_coverage_gate.py"
 python3 -B "${ROOT_DIR}/esy_middleware/ota/tests/test_cmake_consumer.py"

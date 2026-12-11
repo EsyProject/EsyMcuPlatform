@@ -208,6 +208,11 @@ users receive it transitively. Caller-driven builds link the core directly.
 The power manager's watchdog constraint depends only on the shared core and its
 atomic query, so it does not pull in the OS adapter.
 
+Select the slot count from the maximum simultaneous registrations, including
+temporary overlap during module transitions. The public resource descriptor
+limits both the registration index range and the representable backing-array
+byte count; init rejects invalid counts before initializing hardware or slots.
+
 ## Verification
 
 Host tests are module-owned and use shared OS/HAL fakes. They cover poisoned

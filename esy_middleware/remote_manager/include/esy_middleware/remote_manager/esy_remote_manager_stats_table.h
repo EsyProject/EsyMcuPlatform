@@ -25,7 +25,9 @@ typedef struct {
 /** @brief Copied binding of a caller-owned, immutable descriptor array. */
 typedef struct {
     const esy_remote_manager_stats_entry_t *entries; /**< NULL permitted only for an empty table. */
-    size_t count; /**< Entries, at most UINT32_MAX; caller budgets validation/search cost. */
+    size_t count; /**< At most UINT32_MAX naturally aligned entries, requiring
+        count * sizeof(esy_remote_manager_stats_entry_t) bytes without size/address
+        overflow. Caller provides actual array bounds and budgets search cost. */
 } esy_remote_manager_stats_table_config_t;
 
 /**

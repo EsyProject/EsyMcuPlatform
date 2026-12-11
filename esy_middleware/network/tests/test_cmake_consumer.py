@@ -86,6 +86,13 @@ int main(void) {
   const esy_network_lwip_static_resources_t resources = {buffer, sizeof(buffer)};
   const esy_network_lwip_config_t config = {.static_resources = &resources,
       .progress = progress, .progress_context = &progress_calls};
+  esy_network_lwip_static_resources_t invalid_resources = resources;
+  esy_network_lwip_config_t invalid_config = config;
+  invalid_config.static_resources = &invalid_resources;
+  invalid_resources.rx_buffer = (uint8_t *)(UINTPTR_MAX - 3u);
+  assert(esy_network_lwip_init(&endpoint, &invalid_config) == ESY_ERR_INVALID_ARG);
+  invalid_resources.rx_buffer = endpoint.priv.bytes;
+  assert(esy_network_lwip_init(&endpoint, &invalid_config) == ESY_ERR_INVALID_ARG);
   assert(esy_network_lwip_init(&endpoint, &config) == ESY_OK);
   assert(esy_network_lwip_get_stream(&endpoint, &stream) == ESY_OK);
   assert(esy_network_lwip_get_connection(&endpoint, &connection) == ESY_OK);

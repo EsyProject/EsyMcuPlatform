@@ -138,11 +138,12 @@ typedef struct {
  * a rejected reinit preserves the previous initialized descriptor.
  *
  * @param[out] frame     Frame context to initialize.
- * @param[in]  buf       Caller-provided buffer.
- * @param[in]  buf_size  Buffer size in bytes.
+ * @param[in]  buf       Caller-provided byte-aligned buffer.
+ * @param[in]  buf_size  Buffer size in bytes; its address range must not wrap.
+ * The caller supplies an actual object containing at least this many bytes.
  *
  * @retval ESY_OK              Success.
- * @retval ESY_ERR_INVALID_ARG Invalid parameters (NULL pointers or zero size).
+ * @retval ESY_ERR_INVALID_ARG NULL pointers, zero size or wrapping buffer range.
  */
 esy_err_t esy_proto_bin_frame_init(esy_proto_bin_frame_t *frame, uint8_t *buf,
                                    size_t buf_size);

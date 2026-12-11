@@ -248,7 +248,9 @@ The store owns no Flash initialization, socket, worker, heap or native crypto
 resource.
 
 Each of the two work buffers must hold the largest complete snapshot, including
-both bundles, all metadata and its CRC. `get_info()` reports the lesser of file
+both bundles, all metadata and its CRC. Budget for an old and a replacement bundle
+coexisting during rotation; the public storage descriptor documents the exact
+snapshot formula. `get_info()` reports the lesser of file
 capacity and the configured buffer capacity. A separate load buffer requires
 the selected bundle's reported size and contains concatenated CA/certificate/key
 bytes. Successful store deinit clears both work buffers; independent loaded

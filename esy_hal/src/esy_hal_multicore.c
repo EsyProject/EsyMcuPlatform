@@ -59,6 +59,13 @@ esy_err_t esy_hal_multicore_queue_init(esy_multicore_queue_t *queue,
   if (item_size > UINT16_MAX || depth > UINT16_MAX)
     return ESY_ERR_INVALID_ARG;
   if (buf_size / ((size_t)depth + 1u) < item_size) return ESY_ERR_NO_MEM;
+  uintptr_t buffer = (uintptr_t)buf;
+  uintptr_t owner = (uintptr_t)queue;
+  if (buf_size > UINTPTR_MAX - buffer ||
+      (buffer <= owner ? owner - buffer < buf_size :
+                         buffer - owner < sizeof(*queue))) {
+    return ESY_ERR_INVALID_ARG;
+  }
 
   /* Forward directly to the HAL backend. */
   esy_err_t rc = esy_hb_multicore_queue_init(queue, item_size, depth, buf,

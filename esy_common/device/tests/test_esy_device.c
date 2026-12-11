@@ -244,6 +244,41 @@ void test_failed_first_registry_init_can_retry_and_repeated_init_preserves_graph
   TEST_ASSERT_EQUAL_INT32(ESY_OK, esy_device_registry_deinit(&registry));
 }
 
+void test_registry_rejects_unrepresentable_array_bindings_before_clearing(void) {
+  esy_device_registry_t registry = {0};
+  ESY_DEVICE_REGISTRY_STATIC_STORAGE(storage, 1u);
+  esy_device_registry_static_resources_t resources;
+  esy_device_registry_config_t config = {.static_resources = &resources};
+  memset(&storage, 0xa5, sizeof(storage));
+  ESY_DEVICE_REGISTRY_BIND_STATIC_RESOURCES(&resources, storage);
+  resources.devices = (esy_device_t **)(UINTPTR_MAX - _Alignof(esy_device_t *) + 1u);
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_device_registry_init(&registry, &config));
+  ESY_DEVICE_REGISTRY_BIND_STATIC_RESOURCES(&resources, storage);
+  resources.topology = (uint32_t *)((uint8_t *)storage.topology + 1u);
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_device_registry_init(&registry, &config));
+#if SIZE_MAX <= UINT32_MAX
+  ESY_DEVICE_REGISTRY_BIND_STATIC_RESOURCES(&resources, storage);
+  resources.capacity = UINT32_MAX;
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_device_registry_init(&registry, &config));
+#endif
+  TEST_ASSERT_EACH_EQUAL_HEX8(0xa5, &storage, sizeof(storage));
+  TEST_ASSERT_NULL(registry.static_resources);
+  ESY_DEVICE_REGISTRY_BIND_STATIC_RESOURCES(&resources, storage);
+  TEST_ASSERT_EQUAL(ESY_OK, esy_device_registry_init(&registry, &config));
+  esy_device_t device = {0};
+  esy_device_config_t device_config = {
+      .name = "range-device",
+      .supported_state_mask = ESY_POWER_STATE_MASK(ESY_POWER_STATE_ACTIVE),
+      .dependencies = (esy_device_t *const *)(UINTPTR_MAX - _Alignof(esy_device_t *) + 1u),
+      .dependency_count = 1u,
+  };
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG,
+      esy_device_register(&registry, &device, &device_config));
+  TEST_ASSERT_EQUAL_UINT32(0u, registry.device_count);
+  TEST_ASSERT_EQUAL_UINT32(0u, device.magic);
+  TEST_ASSERT_EQUAL(ESY_OK, esy_device_registry_deinit(&registry));
+}
+
 void test_failed_registration_retries_and_successful_unregister_allows_reuse(void) {
   esy_device_registry_t registry = {0};
   esy_device_t device = {0};

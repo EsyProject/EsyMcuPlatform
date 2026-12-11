@@ -57,10 +57,14 @@ extern "C" {
  * is undefined.
  *
  * ## Requirements
- * - block_count must be a power-of-two.
+ * - block_count must be a power-of-two of at least two.
  * - One slot is reserved to distinguish full from empty, so usable capacity is
  *   `block_count - 1`.
  * - buffer capacity must be at least block_size * block_count bytes.
+ * - That byte count must fit SIZE_MAX and its address range must not wrap.
+ *   Init cannot detect a pointer whose actual object is shorter than claimed.
+ * - Byte storage needs no alignment. For aligned payloads, the caller chooses
+ *   a buffer base and block_size preserving the payload's alignment.
  *
  * ## Cache and false sharing
  * head and tail are placed on separate cache lines (when supported) to reduce
@@ -132,9 +136,8 @@ typedef struct esy_block_ring_s {
  * @param[in,out] rb          Ring object.
  * @param[in]     buffer      Backing memory base address, capacity >=
  * block_size * block_count.
- * @param[in]     block_size  Size of each block in bytes (>0). Align to 4/8
- * bytes if possible.
- * @param[in]     block_count Number of blocks (must be power-of-two).
+ * @param[in]     block_size  Size of each block in bytes (>0).
+ * @param[in]     block_count Number of blocks (power-of-two, at least two).
  * @retval ESY_OK               Success.
  * @retval ESY_ERR_INVALID_ARG  Invalid arguments (NULL pointers, size=0, count
  * not power-of-two, etc.).

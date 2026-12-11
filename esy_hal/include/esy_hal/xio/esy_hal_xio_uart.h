@@ -102,11 +102,13 @@ void esy_hal_xio_uart_default_cfg(esy_xio_uart_config_t *cfg);
  *
  * @retval ESY_OK              Success.
  * @retval ESY_ERR_INVALID_ARG Invalid arguments (e.g., missing pins, instance/SM not specified).
- * @retval ESY_ERR_NO_MEM      Insufficient backend storage (uart->backend too small).
+ * @retval ESY_ERR_NO_MEM      XIO provider resource capacity is exhausted.
  * @retval ESY_ERR_BUSY        Hardware/XIO resources already in use.
  * @retval ESY_ERR_FAIL        Other platform-specific failures.
  *
  * @note
+ * - Backend context capacity is checked when compiling the selected provider;
+ *   storage overrides must match across all objects and consumers.
  * - TX-only or RX-only UART instances are allowed.
  * - If both TX and RX are enabled, they may share or use separate XIO state machines,
  *   depending on backend implementation.

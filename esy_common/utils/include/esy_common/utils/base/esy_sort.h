@@ -41,8 +41,11 @@ extern "C" {
 /**
  * @brief Sort a `uint16_t` array in ascending order.
  *
- * @param[in,out] arr Pointer to the array to be sorted.
- * @param[in] count Number of elements in @p arr.
+ * @param[in,out] arr Naturally aligned array of at least count uint16_t elements.
+ * @param[in] count Number of elements; count * sizeof(uint16_t) bytes must fit
+ * SIZE_MAX and the address range must not wrap. Actual object bounds are the
+ * caller's responsibility. NULL, fewer than two elements, invalid alignment or
+ * an unrepresentable byte range is a no-op. No additional workspace is required.
  */
 void esy_sort_u16(uint16_t *arr, size_t count);
 

@@ -17,8 +17,8 @@ extern "C" {
 /** @brief Explicit region using public Flash HAL address coordinates. */
 typedef struct {
     uint32_t address; /**< First byte, aligned to a complete physical sector. */
-    uint32_t size; /**< Nonzero volume bytes, exactly divisible by block_size. */
-    uint32_t block_size; /**< Logical erase block containing complete physical sectors. */
+    uint32_t size; /**< Volume bytes, at least two blocks and exactly divisible by block_size. */
+    uint32_t block_size; /**< At least 128 bytes; logical erase block containing complete physical sectors. */
 } esy_fs_flash_config_t;
 
 /**

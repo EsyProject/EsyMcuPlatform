@@ -68,6 +68,21 @@ typedef struct {
 
 static http_test_ctx_t s_ctx;
 
+void test_init_rejects_each_wrapping_workspace_without_changing_client(void)
+{
+    uint8_t **buffers[] = {&s_ctx.resources.request_buffer, &s_ctx.resources.receive_buffer,
+                          &s_ctx.resources.body_buffer, &s_ctx.resources.header_buffer};
+    esy_http_client_t before = s_ctx.client;
+    for (size_t i = 0u; i < sizeof(buffers) / sizeof(buffers[0]); ++i) {
+        uint8_t *saved = *buffers[i];
+        *buffers[i] = (uint8_t *)(UINTPTR_MAX - 1u);
+        TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_http_client_init(&s_ctx.client, &s_ctx.config));
+        TEST_ASSERT_EQUAL_MEMORY(&before, &s_ctx.client, sizeof(before));
+        *buffers[i] = saved;
+    }
+    TEST_ASSERT_EQUAL(ESY_OK, esy_http_client_init(&s_ctx.client, &s_ctx.config));
+}
+
 static esy_http_string_t fixture_string(const char *text)
 {
     esy_http_string_t result = {text, strlen(text)};

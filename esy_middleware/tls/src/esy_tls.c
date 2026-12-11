@@ -193,6 +193,15 @@ esy_err_t esy_tls_init(esy_tls_t *tls, const esy_tls_config_t *config) {
       config->static_resources->tx_buffer_size > INT32_MAX)
     return ESY_ERR_INVALID_ARG;
 
+  uintptr_t buffer = (uintptr_t)config->static_resources->tx_buffer;
+  uintptr_t owner = (uintptr_t)tls;
+  size_t capacity = config->static_resources->tx_buffer_size;
+  if (capacity > UINTPTR_MAX - buffer ||
+      (buffer <= owner ? owner - buffer < capacity :
+                         buffer - owner < sizeof(*tls))) {
+    return ESY_ERR_INVALID_ARG;
+  }
+
   uint64_t start = 0u;
   esy_timestamp_t utc = {0};
   esy_datetime_t calendar = {0};

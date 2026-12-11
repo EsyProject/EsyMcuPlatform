@@ -42,7 +42,8 @@ esy_err_t esy_os_semaphore_create_static(uint32_t max_count,
                                          esy_os_semaphore_t **out_sem) {
   if (out_sem) *out_sem = NULL;
 #if (configSUPPORT_STATIC_ALLOCATION == 1)
-  if (!storage || !out_sem || max_count == 0 || init_count > max_count) {
+  if (!storage || !out_sem || max_count == 0 || init_count > max_count ||
+      (uint32_t)(UBaseType_t)max_count != max_count) {
     return ESY_ERR_INVALID_ARG;
   }
 

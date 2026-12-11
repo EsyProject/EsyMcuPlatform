@@ -181,6 +181,9 @@ unchanged.
 
 All codec buffers belong to the caller; no hidden state or dynamic allocation is
 used. A frame descriptor needs no initialization before its init function.
+ProtoBin/Modbus frame init rejects nonrepresentable buffer address ranges before
+replacing a binding; valid short buffers remain usable with per-operation
+capacity errors. Raw pointers cannot reveal the true size of a backing object.
 
 JSON has no singleton, task, queue, callback, watchdog or timebase. Iterator
 and writer init overwrite handle state before any read and permit uninitialized
@@ -191,6 +194,10 @@ Do not copy live handles. Writer buffers and nesting workspace are aggregated in
 `esy_json_writer_resources_t` and borrowed through reinit or the end of use.
 Backing storage need not be zeroed. JSON has no OTA task policy or timing/rollover
 state; its caller is responsible for OTA scheduling and Flash safety.
+JSON init validates nonwrapping borrowed source/workspace spans before access and
+rejects workspace/handle aliases before clearing a writer or iterator. Writer
+output capacity includes its NUL; frame workspace requires one byte per nested
+container. Both buffers are byte aligned. Invalid init preserves live state.
 
 ## Known Limits
 
@@ -232,7 +239,8 @@ python3 -B test_modbus_limits_compile.py
 ```
 
 The suite covers Modbus RTU/TCP frame encoding, validation and parsing, configured
-PDU limits, failed-output preservation, and ProtoBin arithmetic overflow. The
+PDU limits, failed-output preservation, wrapping buffer rejection and ProtoBin
+arithmetic overflow. The
 compile probe checks accepted and rejected limit overrides, manager/codec limit
 agreement, and boundary behavior against the real codec implementation. Run with
 ASan/UBSan when changing lengths or storage layout. ASCII and RAW Modbus buffer
@@ -256,7 +264,8 @@ compatible coreJSON checkout.
 
 JSON tests use the real parser, including malformed/truncated input, escaped and
 duplicate keys, Unicode/NUL strings, exact 64-bit boundaries, nested generation,
-capacity/depth exhaustion and writer reset/completion/error paths. The CMake
+capacity/depth exhaustion, nonwrapping/disjoint init bindings, failure-state
+preservation and writer reset/completion/error paths. The CMake
 probe builds and runs C11/C++17 consumers, checks private provider isolation and
 feature/provider diagnostics, and reconfigures JSON from enabled to disabled.
 The quality gate discovers the JSON suite separately and merges its coverage

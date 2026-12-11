@@ -100,6 +100,10 @@ typedef struct esy_os_task_snapshot_storage_s {
  * This is the minimum alignment accepted by @ref esy_os_task_create_static for
  * caller-owned task stack buffers. Keep this value at least as strict as the
  * underlying OS stack word alignment.
+ * A positive stack byte count divisible by this value also satisfies native
+ * stack-word granularity. Counts not representable by the configured native
+ * stack-depth type are rejected with INVALID_ARG. The caller must provide at
+ * least that many bytes; execution safety requires target workload measurement.
  */
 #define ESY_OS_TASK_STACK_ALIGN         8u
 

@@ -77,17 +77,18 @@ typedef struct {
 /** @brief Writer resources borrowed until reinit or the end of handle use. */
 typedef struct {
     char *buffer; /**< Required output buffer, initially overwritten with NUL. */
-    size_t buffer_capacity; /**< Capacity including the trailing NUL, at least 1. */
+    size_t buffer_capacity; /**< Bytes including trailing NUL, at least 1; nonwrapping actual object span. */
     uint8_t *frame_storage; /**< Required nesting workspace; not read before use. */
-    size_t frame_capacity; /**< Workspace bytes, at least 1; one per container. */
+    size_t frame_capacity; /**< Bytes, at least 1; one per container; nonwrapping actual object span. */
 } esy_json_writer_resources_t;
 
 /**
  * @brief Validate one complete JSON document and borrow its root lexeme.
  * @param[in] data Required input; a NUL terminator is neither needed nor parsed.
- * @param[in] length Nonzero input length, including optional JSON whitespace.
+ * @param[in] length Nonzero input bytes, including optional JSON whitespace;
+ * the caller provides that many bytes and the address range must not wrap.
  * @param[out] value Required root output, unchanged on failure.
- * @return OK, INVALID_ARG for invalid pointers/empty input, FAIL for malformed
+ * @return OK, INVALID_ARG for invalid pointers/empty or wrapping input, FAIL for malformed
  * or truncated JSON, or NO_MEM for the provider nesting limit (default 32).
  * @note Validation covers syntax and exactly one root. Unicode scalar/UTF-8
  * validity is additionally checked when decoding strings or comparing keys.
@@ -98,8 +99,9 @@ esy_err_t esy_json_parse(const char *data, size_t length, esy_json_value_t *valu
 /**
  * @brief Initialize or reset an iterator over an array or object view.
  * @param[out] iterator Required handle, overwritten only on success.
- * @param[in] collection Required borrowed array/object view.
- * @return OK, INVALID_ARG for wrong type/pointers, FAIL or NO_MEM for validation.
+ * @param[in] collection Required borrowed array/object view; its descriptor and
+ * source bytes must be disjoint from iterator storage, with a nonwrapping span.
+ * @return OK, INVALID_ARG for wrong type/pointers/ranges, FAIL or NO_MEM for validation.
  * @note Init may reset an active iterator. It creates no asynchronous borrow.
  */
 esy_err_t esy_json_iterator_init(esy_json_iterator_t *iterator,
@@ -183,9 +185,11 @@ esy_err_t esy_json_string_copy(const esy_json_value_t *value, char *buffer,
 /**
  * @brief Initialize/reset a writer before reading any handle state.
  * @param[out] writer Required handle; arbitrary initial storage is permitted.
- * @param[in] resources Required valid disjoint output buffer and frame workspace.
+ * @param[in] resources Descriptor, byte-aligned output buffer and frame workspace;
+ * all must be pairwise disjoint and disjoint from writer, with nonwrapping ranges.
  * @return OK or INVALID_ARG. Failure leaves handle and resources unchanged.
- * @note The descriptor is copied. Resources are borrowed. Successful init writes
+ * @note True backing object lengths remain the caller's responsibility. The
+ * descriptor is copied. Resources are borrowed. Successful init writes
  * buffer[0]=0 and resets all errors and completion state. No heap is used.
  */
 esy_err_t esy_json_writer_init(esy_json_writer_t *writer,

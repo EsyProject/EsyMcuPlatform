@@ -86,8 +86,10 @@ typedef struct {
 
 /** @brief Borrowed state table and user data, copied by init. */
 typedef struct {
-  const esy_smf_state_t *states; /**< Nonempty caller-owned immutable table. */
-  uint32_t state_count;         /**< Table length, from 1 through UINT32_MAX-1. */
+  const esy_smf_state_t *states; /**< Nonempty naturally aligned immutable array,
+      alive until successful deinit; actual object length is caller-provided. */
+  uint32_t state_count;         /**< 1..UINT32_MAX-1 elements; state_count *
+      sizeof(esy_smf_state_t) bytes must fit SIZE_MAX and not wrap the address. */
   void *user;                   /**< Optional caller-owned callback context. */
 } esy_smf_config_t;
 

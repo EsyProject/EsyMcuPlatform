@@ -98,7 +98,14 @@ typedef esy_err_t (*esy_http_body_cb_t)(void *context, const uint8_t *data,
 typedef esy_err_t (*esy_http_header_cb_t)(void *context,
                                          const esy_http_response_header_t *header);
 
-/** @brief Exclusive, pairwise-disjoint writable storage borrowed through deinit. */
+/**
+ * @brief Exclusive, pairwise-disjoint writable storage borrowed through deinit.
+ * Request capacity covers the complete encoded request-header block, including
+ * framing. Header capacity covers the largest response field name plus value.
+ * Every buffer must have a nonwrapping address range. Receive capacity selects
+ * the streaming chunk size; body capacity covers that
+ * chunk, not the entire response. Use sizeof on each actual backing array.
+ */
 typedef struct {
     uint8_t *request_buffer; /**< Encoded request headers; contents need not be initialized. */
     size_t request_buffer_size; /**< Positive, at most INT32_MAX bytes. */

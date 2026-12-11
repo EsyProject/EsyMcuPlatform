@@ -31,6 +31,23 @@ void test_esy_block_ring_init_rejects_invalid_arguments(void) {
                           esy_block_ring_init(&ring, storage, 4u, 3u));
 }
 
+void test_esy_block_ring_rejects_wrapping_storage_preserving_live_ring(void) {
+  esy_block_ring_t ring;
+  uint8_t storage[8];
+  TEST_ASSERT_EQUAL_INT32(ESY_OK, esy_block_ring_init(&ring, storage, 4u, 2u));
+  storage[0] = 0x5au;
+  esy_block_ring_commit_write(&ring);
+  TEST_ASSERT_EQUAL_INT32(ESY_ERR_INVALID_ARG,
+      esy_block_ring_init(&ring, (uint8_t *)(UINTPTR_MAX - 3u), 4u, 2u));
+#if SIZE_MAX <= UINT32_MAX
+  TEST_ASSERT_EQUAL_INT32(ESY_ERR_INVALID_ARG,
+      esy_block_ring_init(&ring, storage, UINT32_MAX, 2u));
+#endif
+  TEST_ASSERT_EQUAL_PTR(storage, esy_block_ring_get_read_block(&ring));
+  TEST_ASSERT_EQUAL_UINT8(0x5au, storage[0]);
+  TEST_ASSERT_EQUAL_UINT32(1u, esy_block_ring_used(&ring));
+}
+
 void test_esy_block_ring_write_read_and_wraparound(void) {
   esy_block_ring_t ring;
   uint8_t storage[16];

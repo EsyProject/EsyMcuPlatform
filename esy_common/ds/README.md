@@ -45,6 +45,13 @@ Public components:
 All data structures use caller-owned storage. The caller must keep backing
 buffers valid for the lifetime of the data structure instance.
 
+Size byte/block storage from the public element counts and block strides. Init
+rejects wrapping address ranges and block-byte multiplication overflow before
+changing bindings. Block pools additionally limit the count to `INT32_MAX`, so
+their signed free-stack index and count queries remain representable. Typed
+index/slot arrays require their element type's natural alignment. These checks
+cannot infer the true length of an object behind a caller-supplied pointer.
+
 SPSC structures are safe only for the documented single-producer /
 single-consumer access pattern. Init/reset/deinit calls require endpoints to be
 stopped.
@@ -69,6 +76,8 @@ operations. All translation units must use the same public bookkeeping layouts.
 data pointers and performs no resource cleanup. Caller-owned nodes may be
 reinserted. Resource teardown belongs to the owner outside the container; there
 is no cleanup callback parameter.
+List pushes leave links and the proposed node unchanged when the public
+`uint32_t` node count reaches `UINT32_MAX`.
 
 ## Verification
 
@@ -82,6 +91,8 @@ ceedling test:all
 Ring-buffer tests cover invalid-capacity rejection without modifying an existing
 ring, single-byte capacity, full/empty transitions, buffer wraparound, and FIFO
 order across unsigned 32-bit counter wraparound.
+Pool/block-ring tests also cover rejected unrepresentable or wrapping storage
+bindings without changing live state, and pool index alignment rejection.
 Priority-slot tests cover the largest valid capacity and last usable index,
 plus rejection of 32769/65535 slots without changing an existing queue or either
 the existing or proposed backing storage.

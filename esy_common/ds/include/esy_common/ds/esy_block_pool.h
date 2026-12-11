@@ -40,9 +40,13 @@ extern "C" {
  * operations with a critical section.
  *
  * ## Validity requirements
- * - `block_size` and `block_count` must be non-zero.
+ * - `block_size` must be non-zero; `block_count` is in 1..INT32_MAX.
  * - `buffer` must have at least `block_size * block_count` bytes.
- * - `index_stack` must have `block_count` entries.
+ * - `index_stack` must have `block_count` naturally aligned uint32_t entries.
+ * - Both byte counts must fit SIZE_MAX and their address ranges must not wrap.
+ *   Init cannot detect a pointer whose actual object is shorter than claimed.
+ * - Byte storage has no alignment requirement. To store aligned payloads,
+ *   choose the buffer base and block_size to preserve that payload alignment.
  * - A released block must have been returned by the same pool and must still be
  *   acquired at the time of release.
  * - Duplicate release is a caller contract violation. It is not fully detected,
@@ -103,9 +107,8 @@ typedef struct esy_block_pool_s {
  * @param[in,out] pool        Pool object to initialize.
  * @param[in]     buffer      Contiguous backing memory, size >= block_size *
  * block_count.
- * @param[in]     block_size  Size of each block in bytes (>0). Align to 4/8
- * bytes if possible.
- * @param[in]     block_count Number of blocks (>0).
+ * @param[in]     block_size  Size of each block in bytes (>0).
+ * @param[in]     block_count Number of blocks (1..INT32_MAX).
  * @param[in]     index_stack Free-index stack array, length == block_count.
  * @retval ESY_OK               Success.
  * @retval ESY_ERR_INVALID_ARG  Invalid arguments.

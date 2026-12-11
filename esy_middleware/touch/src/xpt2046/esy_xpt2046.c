@@ -27,6 +27,10 @@
 _Static_assert(ESY_TOUCH_PRIV_BYTES >= sizeof(esy_xpt2046_ctx_t),
                "ESY_TOUCH_PRIV_BYTES too small for XPT2046 context");
 
+_Static_assert(_Alignof(esy_touch_t) >= _Alignof(esy_xpt2046_ctx_t) &&
+                   offsetof(esy_touch_t, priv) % _Alignof(esy_xpt2046_ctx_t) == 0u,
+               "Storage alignment is insufficient for esy_xpt2046_ctx_t");
+
 /* -------------------------------------------------------------------------- */
 /* Small helpers                                                              */
 /* -------------------------------------------------------------------------- */

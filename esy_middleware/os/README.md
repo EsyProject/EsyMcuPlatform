@@ -289,6 +289,13 @@ contains base work and timer control blocks. Native size/alignment assertions
 reject configurations exceeding the public budgets. Snapshot scratch avoids a
 maximum-sized temporary array on task stacks. No runtime heap ownership is hidden.
 
+Choose queue entries and item types before allocating backing arrays. Stream
+backing storage includes one sentinel byte. For message buffers,
+`ESY_OS_MSG_BUFFER_BYTES(total_payload_bytes, simultaneous_messages)` also budgets
+message headers without exposing native RTOS types. Its documented arithmetic
+preconditions apply before evaluating the macro. Pointer APIs require truthful
+allocation lengths; they cannot discover the size of the underlying object.
+
 ## Verification
 
 `tests/test_esy_os_fatal.c` verifies registration lifecycle and assertion/stack
@@ -311,6 +318,7 @@ python3 -B test_coverage_sources.py
 python3 -B test_cmake_consumer.py
 ruby ../../../tools/quality/run_module_tests.rb . /tmp/esy-os-tick16 test:test_os_contracts --mixin=tick16.yml
 ruby ../../../tools/quality/run_module_tests.rb . /tmp/esy-os-tick64 test:test_os_contracts --mixin=tick64.yml
+ruby ../../../tools/quality/run_module_tests.rb . /tmp/esy-os-storage-boundaries test:all --mixin=storage_boundaries.yml
 ruby ../../../tools/quality/run_module_tests.rb . /tmp/esy-os-tickless-smp test:test_esy_os --mixin=tickless_smp.yml
 ruby ../../../tools/quality/run_module_tests.rb . /tmp/esy-os-fatal-smp test:test_esy_os_fatal --mixin=tickless_smp.yml
 ruby ../../../tools/quality/run_module_tests.rb . /tmp/esy-os-fatal-esp32 test:test_esy_os_fatal --mixin=fatal_esp32.yml
@@ -328,6 +336,7 @@ human-readable report wrapping cannot hide a source.
 All ten portable production translation units participate in the tests. Native
 fixtures model command queuing, timer fences, queue capacity, worker scheduling boundaries,
 message preservation and reset rejection. Tests cover poisoned first storage,
+native count/depth narrowing, message-length overflow and conservative payload sizing,
 creation failure/retry, delayed cleanup, cancellation completion interleavings,
 ISR lock selection, notification actions, low-rate/16-bit/64-bit ticks and native
 64-bit runtime counters. CMake tests build all wrappers and the optional-off

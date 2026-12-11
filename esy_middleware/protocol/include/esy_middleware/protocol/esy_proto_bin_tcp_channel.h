@@ -83,7 +83,8 @@ typedef struct {
     uint8_t rx_work_buf[(rx_payload_max) + ESY_PROTO_BIN_OVERHEAD_BYTES];     \
   } name
 
-/** @brief Fixed storage bound or caller-owned storage declaration/binding. */
+/** @brief Bind actual arrays declared by STATIC_STORAGE; pointer fields are invalid.
+ * Capacity is derived with sizeof from each complete backing array. */
 #define ESY_PROTO_BIN_TCP_CHANNEL_BIND_STATIC_RESOURCES(resources, storage)       \
   do {                                                                        \
     (resources)->tx_queue_storage = (storage).tx_queue_storage;               \

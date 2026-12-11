@@ -160,6 +160,18 @@ be cleared. Set capacities for the actual consumer; the link capacity must cover
 the native maximum simultaneous connections. The adapter token must start with
 `{0}`. Attribute schema capacity failures leave public definitions unchanged.
 
+Size the attribute database from the public macros in `esy_ble_btstack.h`: start
+with `ESY_BLE_BTSTACK_EMPTY_DATABASE_BYTES`, add `ESY_BLE_BTSTACK_SERVICE_BYTES`
+for each service UUID length, and add `ESY_BLE_BTSTACK_CHARACTERISTIC_BYTES`
+for each characteristic UUID length and property mask. Sum all services that
+will be registered together, including generated NOTIFY CCC attributes. The
+total must fit `UINT16_MAX`; dynamic values do not occupy database storage.
+Use the actual array's `sizeof` as `attribute_database_size`. A short database
+returns `ESY_ERR_NO_MEM` at registration before changing definitions or the
+database. Service slots cover simultaneous registered services; subscription
+slots cover simultaneously enabled per-link CCCs. Native host pools and the
+shared read snapshot remain separate budgets.
+
 The read buffer holds one dynamic value slice while the serialized native ATT
 length probe prepares a response. Each probe requires space for
 `min(total_length - offset, fixed_ATT_MTU - 1)` bytes; insufficient capacity

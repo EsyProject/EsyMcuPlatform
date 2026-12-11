@@ -72,6 +72,10 @@ static esy_hb_timer_capture_ctx_t s_ctx = {
 _Static_assert(ESY_TIMER_CAPTURE_PRIV_BYTES >= sizeof(esp32_tc_ctx_t),
                "ESY_TIMER_CAPTURE_PRIV_BYTES too small");
 
+_Static_assert(_Alignof(esy_timer_capture_t) >= _Alignof(esp32_tc_ctx_t) &&
+                   offsetof(esy_timer_capture_t, backend) % _Alignof(esp32_tc_ctx_t) == 0u,
+               "Storage alignment is insufficient for esp32_tc_ctx_t");
+
 static esp32_tc_ctx_t *capture_context(const esy_timer_capture_t *cap) {
   if (cap == NULL || cap->ctx != (const void *)cap->backend.bytes) return NULL;
   esp32_tc_ctx_t *c = cap->ctx;

@@ -44,7 +44,7 @@ typedef enum {
 /** @brief Borrowed writable TX staging memory; initial contents may be arbitrary. */
 typedef struct {
   uint8_t *tx_buffer; /**< Exclusive buffer, disjoint from live handles/providers. */
-  size_t tx_buffer_size; /**< Capacity, 1..INT32_MAX; size from the memory budget. */
+  size_t tx_buffer_size; /**< Capacity, 1..INT32_MAX. send accepts at most this many bytes per submission; native TLS record/handshake storage is separate. */
 } esy_tls_static_resources_t;
 
 /**
@@ -92,7 +92,8 @@ typedef struct {
  * HASH_FAIL when no trust anchor is valid at the supplied UTC, or a propagated
  * provider failure. Invalid/malformed credentials fail closed.
  * @note No transport handshake is performed. Failure frees all native resources
- * and releases the lease, leaving the handle reusable. Native setup/parsing may
+ * and releases the lease, leaving the handle reusable. The TX buffer's address
+ * range must not wrap or overlap the handle. Native setup/parsing may
  * allocate, block or call RNG; budget provider resources. Workspace may change.
  * CA verification and hostname checking are mandatory; no insecure mode exists.
  */

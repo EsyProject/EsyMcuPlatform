@@ -7,6 +7,7 @@
 #include "esy_common/ds/esy_block_pool.h"
 
 #include <stdint.h>
+#include <string.h>
 
 #include "unity.h"
 
@@ -29,6 +30,37 @@ void test_esy_block_pool_init_rejects_invalid_arguments(void) {
                           esy_block_pool_init(&pool, storage, 4u, 0u, stack));
   TEST_ASSERT_EQUAL_INT32(ESY_ERR_INVALID_ARG,
                           esy_block_pool_init(&pool, storage, 4u, 4u, NULL));
+}
+
+void test_esy_block_pool_rejects_unrepresentable_storage_without_changes(void) {
+  esy_block_pool_t pool;
+  uint8_t storage[16];
+  uint32_t stack[4];
+  TEST_ASSERT_EQUAL_INT32(ESY_OK,
+      esy_block_pool_init(&pool, storage, 4u, 4u, stack));
+  (void)esy_block_pool_acquire(&pool);
+  uint8_t before[sizeof(pool)];
+  memcpy(before, &pool, sizeof(pool));
+  uint32_t saved_stack[4];
+  memcpy(saved_stack, stack, sizeof(stack));
+
+  TEST_ASSERT_EQUAL_INT32(ESY_ERR_INVALID_ARG,
+      esy_block_pool_init(&pool, storage, 1u, (uint32_t)INT32_MAX + 1u, stack));
+  TEST_ASSERT_EQUAL_INT32(ESY_ERR_INVALID_ARG,
+      esy_block_pool_init(&pool, (uint8_t *)(UINTPTR_MAX - 3u), 4u, 2u, stack));
+  TEST_ASSERT_EQUAL_INT32(ESY_ERR_INVALID_ARG,
+      esy_block_pool_init(&pool, storage, 4u, 2u,
+                          (uint32_t *)(UINTPTR_MAX - sizeof(uint32_t) + 1u)));
+  TEST_ASSERT_EQUAL_INT32(ESY_ERR_INVALID_ARG,
+      esy_block_pool_init(&pool, storage, 4u, 2u,
+                          (uint32_t *)((uint8_t *)stack + 1u)));
+#if SIZE_MAX <= UINT32_MAX
+  TEST_ASSERT_EQUAL_INT32(ESY_ERR_INVALID_ARG,
+      esy_block_pool_init(&pool, storage, UINT32_MAX, 2u, stack));
+#endif
+  TEST_ASSERT_EQUAL_MEMORY(before, &pool, sizeof(pool));
+  TEST_ASSERT_EQUAL_MEMORY(saved_stack, stack, sizeof(stack));
+  TEST_ASSERT_EQUAL_PTR(storage + 4u, esy_block_pool_acquire(&pool));
 }
 
 void test_esy_block_pool_defensive_helpers_are_safe(void) {

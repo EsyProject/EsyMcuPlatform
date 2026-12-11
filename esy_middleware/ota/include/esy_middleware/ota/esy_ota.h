@@ -68,7 +68,7 @@ typedef struct {
 /** @brief Declare named, caller-owned last-block storage. */
 #define ESY_OTA_STATIC_STORAGE(name, chunk_bytes) \
     struct { uint8_t last_chunk_buffer[(chunk_bytes)]; } name
-/** @brief Bind aggregate last-block storage; descriptor is copied during init. */
+/** @brief Bind actual aggregate arrays, not pointers; descriptor is copied during init. */
 #define ESY_OTA_BIND_STATIC_RESOURCES(resources, storage) \
     do { \
         (resources)->last_chunk_buffer = (storage).last_chunk_buffer; \

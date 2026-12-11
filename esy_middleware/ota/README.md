@@ -212,7 +212,8 @@ last-block memory with `ESY_OTA_STATIC_STORAGE` and bind it with
 `ESY_OTA_BIND_STATIC_RESOURCES`; its capacity must cover `max_chunk_bytes`.
 
 The native Flash provider uses one opaque `esy_ota_flash_t` and a separate
-programming/readback cache. That cache cannot overlap the core's last-block
+programming/readback cache. Compile-time checks enforce the opaque handle's
+capacity and the private overlay's alignment. That cache cannot overlap the core's last-block
 memory. Both stay borrowed until their respective successful deinit. An optional
 `esy_activity_guard_t` is acquired before preparation and held through
 RECEIVING/READY; terminal cleanup releases it with checked errors. The owner

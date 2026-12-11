@@ -88,6 +88,10 @@ void test_multicore_queue_rejects_short_storage_and_invalid_sizes_before_dispatc
       &queue, UINT16_MAX + 1u, 1u, storage, sizeof(storage)));
   TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_hal_multicore_queue_init(
       &queue, 1u, UINT16_MAX + 1u, storage, sizeof(storage)));
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_hal_multicore_queue_init(
+      &queue, 1u, 1u, (uint8_t *)(UINTPTR_MAX - 1u), 2u));
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_hal_multicore_queue_init(
+      &queue, 1u, 1u, (uint8_t *)&queue, sizeof(queue)));
   TEST_ASSERT_EQUAL_MEMORY(&before, &queue, sizeof(queue));
   TEST_ASSERT_EQUAL_UINT32(0u, platform_test_state()->driver_init_calls);
 }

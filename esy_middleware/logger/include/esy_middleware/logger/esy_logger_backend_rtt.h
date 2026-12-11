@@ -37,7 +37,8 @@ extern "C" {
  */
 typedef struct {
   uint8_t *buffer;    /**< Scratch buffer returned by acquire_buffer(). */
-  size_t buffer_size; /**< Size of @ref buffer in bytes. */
+  size_t buffer_size; /**< Scratch bytes, 1..256; invalid capacity returns INVALID_ARG.
+                      * Longer frontend lines are split across acquired blocks. */
 } esy_logger_backend_rtt_static_resources_t;
 
 /**

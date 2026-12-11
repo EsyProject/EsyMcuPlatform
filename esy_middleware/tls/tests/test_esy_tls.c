@@ -47,6 +47,16 @@ typedef struct {
 
 static tls_test_ctx_t s_ctx;
 
+void test_init_rejects_wrapping_or_handle_overlapping_tx_storage_before_provider_work(void) {
+    s_ctx.resources.tx_buffer = (uint8_t *)(UINTPTR_MAX - 3u);
+    TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_tls_init(&s_ctx.tls, &s_ctx.config));
+    s_ctx.resources.tx_buffer = (uint8_t *)&s_ctx.tls;
+    TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_tls_init(&s_ctx.tls, &s_ctx.config));
+    TEST_ASSERT_EQUAL_UINT(0u, s_ctx.random_calls);
+    s_ctx.resources.tx_buffer = s_ctx.tx;
+    TEST_ASSERT_EQUAL(ESY_OK, esy_tls_init(&s_ctx.tls, &s_ctx.config));
+}
+
 static esy_err_t test_clock(void *context, uint64_t *microseconds) {
     tls_test_ctx_t *ctx = context;
     *microseconds = ctx->now;

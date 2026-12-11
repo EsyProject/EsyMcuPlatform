@@ -57,6 +57,12 @@ enum {
 _Static_assert(
     ESY_UART_PRIV_BYTES - ESY_UART_TX_HALF_BYTES >= sizeof(esy_uart_rx_ctx_t),
     "ESY_UART_PRIV_BYTES second half too small for esy_uart_rx_ctx_t");
+_Static_assert(ESY_UART_TX_HALF_BYTES <= ESY_UART_PRIV_BYTES,
+               "UART RX storage split exceeds the complete backend reserve");
+_Static_assert(_Alignof(esy_uart_t) >= _Alignof(esy_uart_rx_ctx_t) &&
+                   (offsetof(esy_uart_t, backend) + ESY_UART_TX_HALF_BYTES) %
+                       _Alignof(esy_uart_rx_ctx_t) == 0u,
+               "UART RX backend storage is misaligned");
 
 static inline esy_uart_rx_ctx_t *get_rx_ctx_slot(esy_uart_t *uart) {
   return (esy_uart_rx_ctx_t *)(uart->backend.bytes + ESY_UART_TX_HALF_BYTES);

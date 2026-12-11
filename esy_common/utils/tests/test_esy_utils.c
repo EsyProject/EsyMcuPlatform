@@ -256,6 +256,17 @@ void test_sort_orders_uint16_array(void) {
   TEST_ASSERT_EQUAL_UINT16_ARRAY(expected, values, 5u);
 }
 
+void test_sort_rejects_unrepresentable_array_sizes_without_reading_or_writing(void) {
+  uint16_t values[] = {9u, 1u};
+  esy_sort_u16(values, SIZE_MAX / sizeof(*values) + 1u);
+  TEST_ASSERT_EQUAL_UINT16(9u, values[0]);
+  TEST_ASSERT_EQUAL_UINT16(1u, values[1]);
+  esy_sort_u16((uint16_t *)(UINTPTR_MAX - _Alignof(uint16_t) + 1u), 2u);
+  esy_sort_u16((uint16_t *)((uint8_t *)values + 1u), 2u);
+  TEST_ASSERT_EQUAL_UINT16(9u, values[0]);
+  TEST_ASSERT_EQUAL_UINT16(1u, values[1]);
+}
+
 void test_sort_handles_empty_single_sorted_and_reverse_arrays(void) {
   uint16_t single[] = {7u};
   uint16_t sorted[] = {1u, 2u, 3u};

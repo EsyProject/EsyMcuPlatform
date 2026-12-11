@@ -21,7 +21,7 @@ esy_err_t esy_list_init(esy_list_t *list) {
 }
 
 void esy_list_push_back(esy_list_t *list, esy_list_node_t *node) {
-  if (!list || !node) {
+  if (!list || !node || list->count == UINT32_MAX) {
     return;
   }
 
@@ -37,7 +37,7 @@ void esy_list_push_back(esy_list_t *list, esy_list_node_t *node) {
 }
 
 void esy_list_push_front(esy_list_t *list, esy_list_node_t *node) {
-  if (!list || !node) {
+  if (!list || !node || list->count == UINT32_MAX) {
     return;
   }
 

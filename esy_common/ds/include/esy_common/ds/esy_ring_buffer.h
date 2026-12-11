@@ -117,6 +117,8 @@ typedef struct esy_ring_buffer_s {
  * @param[in]     buffer   Backing buffer pointer allocated by the caller (must
  * not be NULL).
  * @param[in]     capacity Buffer size in bytes (a nonzero power of two).
+ * The backing address range must not wrap; byte storage needs no alignment.
+ * The caller must provide an actual object of at least capacity bytes.
  * @retval ESY_OK               Success.
  * @retval ESY_ERR_INVALID_ARG  NULL pointers, zero capacity, or a capacity that
  *                             is not a power of two.

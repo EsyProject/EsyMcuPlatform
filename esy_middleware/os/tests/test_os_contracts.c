@@ -344,7 +344,7 @@ void test_message_buffer_preserves_oversized_message_and_reports_empty(void) {
   TEST_ASSERT_EQUAL(ESY_OK, esy_os_msg_buffer_send(buffer, "hello", 6, UINT32_MAX));
   TEST_ASSERT_EQUAL_UINT64(portMAX_DELAY, native_test_support_get()->ticks);
   TEST_ASSERT_EQUAL_UINT32(6, esy_os_msg_buffer_next_msg_size(buffer));
-  TEST_ASSERT_EQUAL_UINT32(6+sizeof(size_t), esy_os_msg_buffer_bytes_used(buffer));
+  TEST_ASSERT_EQUAL_UINT32(6+sizeof(configMESSAGE_BUFFER_LENGTH_TYPE), esy_os_msg_buffer_bytes_used(buffer));
   TEST_ASSERT_EQUAL(ESY_ERR_NO_MEM, esy_os_msg_buffer_receive(buffer, output, 2, &copied, 0));
   TEST_ASSERT_EQUAL_UINT32(0, copied); TEST_ASSERT_EQUAL_UINT32(6, esy_os_msg_buffer_next_msg_size(buffer));
   TEST_ASSERT_EQUAL(ESY_OK, esy_os_msg_buffer_receive(buffer, output, sizeof(output), &copied, 1));
@@ -360,6 +360,59 @@ void test_message_buffer_preserves_oversized_message_and_reports_empty(void) {
   TEST_ASSERT_EQUAL_UINT32(sizeof(data)-1, esy_os_msg_buffer_space_free(buffer));
   esy_os_msg_buffer_delete(buffer); esy_os_msg_buffer_delete(buffer);
   TEST_ASSERT_EQUAL_UINT32(1, native_test_support_get()->deletes);
+}
+
+void test_task_rejects_native_stack_depth_narrowing_before_provider_access(void) {
+  const uint64_t native_limit = (configSTACK_DEPTH_TYPE)~(configSTACK_DEPTH_TYPE)0;
+  if (native_limit >= UINT32_MAX / sizeof(StackType_t)) return;
+  esy_os_task_static_storage_t storage;
+  memset(&storage, 0xa5, sizeof(storage));
+  esy_os_task_t *task = (void *)1;
+  const uint32_t bytes = (uint32_t)((native_limit + 1u) * sizeof(StackType_t));
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_os_task_create_static(NULL,
+      empty_task, NULL, bytes, 1u, s_ctx.stack, &storage, &task));
+  TEST_ASSERT_NULL(task);
+  TEST_ASSERT_EQUAL(ESY_OK, esy_os_task_create_static(NULL, empty_task, NULL,
+      sizeof(s_ctx.stack), 1u, s_ctx.stack, &storage, &task));
+  esy_os_task_delete(task);
+}
+
+void test_semaphore_rejects_native_count_narrowing_and_allows_retry(void) {
+  const uint32_t native_limit = (UBaseType_t)~(UBaseType_t)0;
+  if (native_limit == UINT32_MAX) return;
+  esy_os_semaphore_static_storage_t storage;
+  esy_os_semaphore_t *semaphore = (void *)1;
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_os_semaphore_create_static(
+      native_limit + 1u, 0u, &storage, &semaphore));
+  TEST_ASSERT_NULL(semaphore);
+  TEST_ASSERT_EQUAL(ESY_OK, esy_os_semaphore_create_static(2u, 1u,
+      &storage, &semaphore));
+  esy_os_semaphore_delete(semaphore);
+}
+
+void test_message_buffer_sizing_and_oversized_lengths_preserve_empty_storage(void) {
+  esy_os_msg_buffer_static_storage_t storage;
+  uint8_t data[ESY_OS_MSG_BUFFER_BYTES(6u, 1u)];
+  esy_os_msg_buffer_t *buffer;
+  bool yield = false;
+  TEST_ASSERT_EQUAL(ESY_OK, esy_os_msg_buffer_create_static(sizeof(data), data,
+      &storage, &buffer));
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_os_msg_buffer_send(buffer, "hello",
+      SIZE_MAX, 0u));
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_os_msg_buffer_send_from_isr(buffer,
+      "hello", SIZE_MAX, &yield));
+  const size_t native_limit = (configMESSAGE_BUFFER_LENGTH_TYPE)
+      ~(configMESSAGE_BUFFER_LENGTH_TYPE)0;
+  if (native_limit < SIZE_MAX) {
+    TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_os_msg_buffer_send(buffer,
+        "hello", native_limit + 1u, 0u));
+    TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_os_msg_buffer_send_from_isr(buffer,
+        "hello", native_limit + 1u, &yield));
+  }
+  TEST_ASSERT_EQUAL_UINT32(0u, esy_os_msg_buffer_bytes_used(buffer));
+  TEST_ASSERT_EQUAL(ESY_OK, esy_os_msg_buffer_send(buffer, "hello", 6u, 0u));
+  TEST_ASSERT_EQUAL(ESY_ERR_NO_MEM, esy_os_msg_buffer_send(buffer, "hello", 6u, 0u));
+  esy_os_msg_buffer_delete(buffer);
 }
 void test_stream_buffer_partial_io_and_reset_failure(void) {
   esy_os_stream_buffer_static_storage_t storage;

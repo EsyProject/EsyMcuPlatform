@@ -148,7 +148,13 @@ typedef struct {
     alignas(esy_block_ring_t) uint8_t bytes[ESY_SPI_SCHEDULER_STORAGE_BYTES];
 } esy_spi_scheduler_storage_t;
 
-/** @brief Caller-owned queue and optional per-request payload storage. */
+/** @brief Caller-owned queue and optional per-request payload storage.
+ * Reserve block_count aligned request elements, and block_count * tx_alloc_size
+ * / rx_alloc_size bytes for each enabled payload direction. The products must
+ * fit SIZE_MAX; request bytes must also fit UINT32_MAX for the ring provider.
+ * Usable queue capacity is block_count - 1, including active work. A full ring
+ * returns NULL from get_write_block; rejected create retains no resources.
+ * Descriptors and payload backing may be uninitialized before first create. */
 typedef struct {
     /** @brief Caller-owned request block storage. */
     esy_spi_scheduler_request_t *request_storage;
@@ -174,7 +180,7 @@ typedef struct {
 typedef struct {
   uint32_t tx_alloc_size; /**< Per-request TX bytes; zero disables allocation. */
   uint32_t rx_alloc_size; /**< Per-request RX bytes; zero disables allocation. */
-  uint32_t block_count; /**< Power-of-two request capacity, at least two. */
+  uint32_t block_count; /**< Power of two >=2, subject to resource byte-count limits. */
   esy_spi_scheduler_core_resources_t static_resources; /**< Borrowed storage. */
 } esy_spi_scheduler_core_config_t;
 

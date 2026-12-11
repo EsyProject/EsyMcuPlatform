@@ -97,6 +97,21 @@ void test_queue_isr_failure_semantics_remain_generic(void) {
   TEST_ASSERT_FALSE(need_yield);
 }
 
+void test_queue_rejects_native_count_narrowing_without_creating_an_object(void) {
+  const size_t native_limit = (UBaseType_t)~(UBaseType_t)0;
+  if (native_limit == SIZE_MAX) return;
+  s_queue = (void *)1;
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_os_queue_create_static(
+      native_limit + 1u, 1u, s_queue_buffer, &s_storage, &s_queue));
+  TEST_ASSERT_NULL(s_queue);
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_os_queue_create_static(
+      1u, native_limit + 1u, s_queue_buffer, &s_storage, &s_queue));
+  TEST_ASSERT_NULL(s_queue);
+  TEST_ASSERT_EQUAL(ESY_OK, esy_os_queue_create_static(sizeof(uint32_t), 2u,
+      s_queue_buffer, &s_storage, &s_queue));
+  esy_os_queue_delete(s_queue);
+}
+
 void test_queue_delete_and_isr_success_paths(void) {
   queue_test_support_ctx_t *ctx = queue_test_support_get_ctx();
   uint32_t item = 0x12345678u;

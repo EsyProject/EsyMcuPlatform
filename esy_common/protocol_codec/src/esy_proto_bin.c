@@ -12,7 +12,8 @@
 
 esy_err_t esy_proto_bin_frame_init(esy_proto_bin_frame_t *frame, uint8_t *buf,
                                    size_t buf_size) {
-  if (!frame || !buf || buf_size == 0u) {
+  if (!frame || !buf || buf_size == 0u ||
+      buf_size > UINTPTR_MAX - (uintptr_t)buf) {
     return ESY_ERR_INVALID_ARG;
   }
 

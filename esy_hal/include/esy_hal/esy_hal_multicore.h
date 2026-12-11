@@ -72,9 +72,10 @@ extern esy_err_t esy_hal_multicore_start_core(uint8_t core_id, void (*entry)(voi
  * @param[in]  buf        Caller-owned backing storage. The required capacity is
  *                       item_size * (depth + 1) bytes, including one reserved slot.
  * @param[in]  buf_size   Actual capacity of buf in bytes.
+ *                       Its address range must not wrap or overlap queue.
  *
  * @retval ESY_OK               Success.
- * @retval ESY_ERR_INVALID_ARG  Invalid parameters (NULL pointers / zero sizes).
+ * @retval ESY_ERR_INVALID_ARG  Invalid parameters, wrapping or overlapping storage.
  * @retval ESY_ERR_NO_MEM       Backing capacity is smaller than required.
  * @retval ESY_ERR_NOT_SUPPORTED Multicore queue not supported on this platform.
  * @retval ESY_ERR_FAIL         Other failures.

@@ -39,6 +39,10 @@ static esy_hb_i2c_module_ctx_t s_ctx;
 
 _Static_assert(ESY_I2C_PRIV_BYTES >= sizeof(esp32_i2c_ctx_t),
                "ESY_I2C_PRIV_BYTES too small");
+
+_Static_assert(_Alignof(esy_i2c_t) >= _Alignof(esp32_i2c_ctx_t) &&
+                   offsetof(esy_i2c_t, backend) % _Alignof(esp32_i2c_ctx_t) == 0u,
+               "Storage alignment is insufficient for esp32_i2c_ctx_t");
 _Static_assert(SOC_I2C_CMD_REG_NUM >= ESP32_I2C_MAX_OPERATIONS,
                "ESP32 I2C requires eight native command slots");
 

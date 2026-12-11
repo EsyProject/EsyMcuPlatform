@@ -149,6 +149,98 @@ static void submit_request(master_fixture_t *fixture, uint8_t unit_id,
                     esy_proto_modbus_master_submit(&fixture->master, &req));
 }
 
+void test_modbus_master_frame_workspace_minimum_and_deferred_capacity_failure(void) {
+  for (unsigned tcp = 0u; tcp < 2u; ++tcp) {
+    master_fixture_t f;
+    master_fixture_init(&f);
+    TEST_ASSERT_EQUAL(ESY_OK, esy_proto_modbus_master_deinit(&f.master));
+    f.cfg.frame_type = tcp ? ESY_PROTO_MODBUS_FRAME_TCP : ESY_PROTO_MODBUS_FRAME_RTU;
+    const uint16_t minimum = tcp ? ESY_PROTO_MODBUS_TCP_MIN_FRAME_LEN
+                                  : ESY_PROTO_MODBUS_RTU_MIN_FRAME_LEN;
+    f.cfg.tx_frame_buf_size = minimum - 1u;
+    TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG,
+        esy_proto_modbus_master_init(&f.master, &f.cfg));
+    TEST_ASSERT_FALSE(esy_proto_modbus_master_is_initialized(&f.master));
+    f.cfg.tx_frame_buf_size = minimum;
+    TEST_ASSERT_EQUAL(ESY_OK, esy_proto_modbus_master_init(&f.master, &f.cfg));
+    memset(f.tx_frame_buf, 0xa5, sizeof(f.tx_frame_buf));
+    submit_request(&f, 1u, ESY_PROTO_MODBUS_FUNC_READ_COILS,
+                   ESY_PROTO_MODBUS_PRIORITY_LOW, 0u, 0u);
+    esy_proto_modbus_master_tick(&f.master);
+    TEST_ASSERT_EQUAL_UINT32(0u, f.io.sent_count);
+    TEST_ASSERT_EQUAL_UINT32(1u, f.io.complete_count);
+    TEST_ASSERT_EQUAL(ESY_PROTO_MODBUS_REQ_STATUS_TRANSPORT_ERROR, f.io.statuses[0]);
+    TEST_ASSERT_EACH_EQUAL_HEX8(0xa5, f.tx_frame_buf, sizeof(f.tx_frame_buf));
+    const esy_proto_modbus_request_t exact = {
+        .unit_id = 1u, .func_code = ESY_PROTO_MODBUS_FUNC_READ_COILS,
+        .pdu_len = 1u, .pdu = {ESY_PROTO_MODBUS_FUNC_READ_COILS},
+    };
+    TEST_ASSERT_EQUAL(ESY_OK, esy_proto_modbus_master_submit(&f.master, &exact));
+    esy_proto_modbus_master_tick(&f.master);
+    TEST_ASSERT_EQUAL_UINT32(1u, f.io.sent_count);
+    TEST_ASSERT_EQUAL_UINT16(minimum, f.io.sent_len[0]);
+    TEST_ASSERT_EQUAL_HEX8(0xa5, f.tx_frame_buf[minimum]);
+    TEST_ASSERT_EQUAL(ESY_OK, esy_proto_modbus_master_deinit(&f.master));
+  }
+}
+
+void test_modbus_slave_frame_workspace_minimum_and_response_capacity(void) {
+  for (unsigned tcp = 0u; tcp < 2u; ++tcp) {
+    slave_fixture_t f = {0};
+    f.cfg.frame_type = tcp ? ESY_PROTO_MODBUS_FRAME_TCP : ESY_PROTO_MODBUS_FRAME_RTU;
+    f.cfg.unit_id = 1u;
+    f.cfg.tx_fn = fake_tx;
+    f.cfg.tx_user_ctx = &f.io;
+    f.cfg.resp_pdu_buf = f.resp_pdu_buf;
+    f.cfg.resp_pdu_buf_size = sizeof(f.resp_pdu_buf);
+    f.cfg.on_request = fake_slave_request;
+    f.cfg.user_ctx = &f.io;
+    const uint16_t minimum = tcp ? ESY_PROTO_MODBUS_TCP_MIN_FRAME_LEN
+                                  : ESY_PROTO_MODBUS_RTU_MIN_FRAME_LEN;
+    TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG,
+        esy_proto_modbus_slave_init(&f.slave, &f.cfg, f.tx_frame_buf, minimum - 1u));
+    TEST_ASSERT_FALSE(esy_proto_modbus_slave_is_initialized(&f.slave));
+    TEST_ASSERT_EQUAL(ESY_OK,
+        esy_proto_modbus_slave_init(&f.slave, &f.cfg, f.tx_frame_buf, minimum));
+    uint8_t request_bytes[TEST_MANAGER_FRAME_MAX];
+    esy_proto_modbus_frame_t request;
+    const uint8_t pdu[] = {ESY_PROTO_MODBUS_FUNC_READ_COILS};
+    TEST_ASSERT_EQUAL(ESY_OK,
+        esy_proto_modbus_frame_init(&request, request_bytes, sizeof(request_bytes)));
+    TEST_ASSERT_EQUAL(ESY_OK, tcp
+        ? esy_proto_modbus_build_tcp_frame(&request, 1u, 1u, pdu, sizeof(pdu))
+        : esy_proto_modbus_build_rtu_frame(&request, 1u, pdu, sizeof(pdu)));
+    memset(f.tx_frame_buf, 0xa5, sizeof(f.tx_frame_buf));
+    esy_proto_modbus_slave_on_rx_frame(&f.slave, request.buf, (uint16_t)request.len);
+    TEST_ASSERT_EQUAL_UINT32(1u, f.io.slave_request_count);
+    TEST_ASSERT_EQUAL_UINT32(0u, f.io.sent_count);
+    TEST_ASSERT_EACH_EQUAL_HEX8(0xa5, f.tx_frame_buf, sizeof(f.tx_frame_buf));
+    TEST_ASSERT_EQUAL(ESY_OK, esy_proto_modbus_slave_deinit(&f.slave));
+    TEST_ASSERT_EQUAL(ESY_OK,
+        esy_proto_modbus_slave_init(&f.slave, &f.cfg, f.tx_frame_buf, minimum + 2u));
+    esy_proto_modbus_slave_on_rx_frame(&f.slave, request.buf, (uint16_t)request.len);
+    TEST_ASSERT_EQUAL_UINT32(1u, f.io.sent_count);
+    TEST_ASSERT_EQUAL_UINT16(minimum + 2u, f.io.sent_len[0]);
+    TEST_ASSERT_EQUAL_HEX8(0xa5, f.tx_frame_buf[minimum + 2u]);
+    TEST_ASSERT_EQUAL(ESY_OK, esy_proto_modbus_slave_deinit(&f.slave));
+  }
+}
+
+void test_modbus_manager_rejects_wrapping_or_unaligned_resources_before_binding(void) {
+  master_fixture_t f;
+  master_fixture_init(&f);
+  TEST_ASSERT_EQUAL(ESY_OK, esy_proto_modbus_master_deinit(&f.master));
+  f.cfg.payloads = (esy_proto_modbus_payload_t *)((uint8_t *)f.payloads + 1u);
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_proto_modbus_master_init(&f.master, &f.cfg));
+  f.cfg.payloads = f.payloads;
+  f.cfg.tx_frame_buf = (uint8_t *)(UINTPTR_MAX - 1u);
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_proto_modbus_master_init(&f.master, &f.cfg));
+  TEST_ASSERT_FALSE(esy_proto_modbus_master_is_initialized(&f.master));
+  f.cfg.tx_frame_buf = f.tx_frame_buf;
+  TEST_ASSERT_EQUAL(ESY_OK, esy_proto_modbus_master_init(&f.master, &f.cfg));
+  TEST_ASSERT_EQUAL(ESY_OK, esy_proto_modbus_master_deinit(&f.master));
+}
+
 void test_modbus_master_rejects_uninitialized_submission_without_callback(void) {
   master_fixture_t fixture = {0};
   const esy_proto_modbus_request_t req = {

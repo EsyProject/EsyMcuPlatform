@@ -96,6 +96,10 @@ typedef struct {
 _Static_assert(sizeof(lmx2594_ctx_t) <= ESY_FREQ_SYNTH_PRIV_BYTES,
                "LMX2594 context exceeds synthesizer backend storage");
 
+_Static_assert(_Alignof(esy_freq_synth_t) >= _Alignof(lmx2594_ctx_t) &&
+                   offsetof(esy_freq_synth_t, backend) % _Alignof(lmx2594_ctx_t) == 0u,
+               "Storage alignment is insufficient for lmx2594_ctx_t");
+
 /* SNAS696C Table 23: preserve every unnamed bit, including unused functions.
  * Named fields are patched below. R79..R106 are unnecessary with RAMP_EN=0;
  * R107..R112 are read-only. No-assist calibration follows Table 5. */

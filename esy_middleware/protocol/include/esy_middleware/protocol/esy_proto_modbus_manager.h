@@ -341,18 +341,24 @@ typedef struct {
   uint32_t                      timeout_ms; /**< Default timeout (0 → internal default) */
   uint8_t                       retry_max;  /**< Default retry count (0 → no retry) */
 
-  /** @brief Working buffer for constructing complete frames (ADU). */
+  /** @brief Byte-aligned ADU workspace. At least the selected codec's MIN_FRAME_LEN.
+   * A PDU needs pdu_len + 3 bytes for RTU or pdu_len + MBAP_LEN for TCP.
+   * Smaller-than-request workspace fails at tick with TRANSPORT_ERROR, without TX. */
   uint8_t                      *tx_frame_buf;
   uint16_t                      tx_frame_buf_size;
 
   /**
    * @brief External queue storage (slot metadata) and payload storage.
    *
-   * `slots` and `payloads` must have the same element count (`slot_count`).
+   * `slots` and `payloads` must each contain at least slot_count elements,
+   * naturally aligned for their element types. Size each array with
+   * slot_count * sizeof(element type); object bounds remain caller responsibility.
+   * All workspaces/arrays are mutually disjoint, do not wrap the address space,
+   * and remain exclusively borrowed until successful deinit.
    */
   esy_prio_slot_t              *slots;
   esy_proto_modbus_payload_t   *payloads;
-  uint16_t                      slot_count;  /**< Must be > 0 */
+  uint16_t                      slot_count;  /**< 1..INT16_MAX entries. */
   /** @brief Select asynchronous terminal reporting; false uses synchronous TX.
    * When true, call on_tx_complete exactly once after each accepted TX, after
    * tx_fn returns and the borrow ends. Response timing starts at successful TX
@@ -509,7 +515,9 @@ typedef struct {
   esy_proto_modbus_tx_frame_fn    tx_fn;
   void                           *tx_user_ctx;
 
-  /** @brief Response PDU working buffer (provided by upper layer). */
+  /** @brief Byte-aligned response PDU workspace, at least one byte.
+   * The callback receives its actual capacity; an overreported response length
+   * or a response exceeding TX frame capacity is discarded without TX. */
   uint8_t                        *resp_pdu_buf;
   uint16_t                        resp_pdu_buf_size;
 
@@ -524,8 +532,11 @@ typedef struct {
  *
  * @param[in,out] slave           Slave handle storage (caller-provided).
  * @param[in]     cfg             Configuration.
- * @param[in]     tx_frame_buf    Working buffer for building response frames (ADU).
- * @param[in]     tx_frame_buf_size Buffer size in bytes.
+ * @param[in]     tx_frame_buf    Byte-aligned response ADU workspace, disjoint
+ * from the response PDU/handle, nonwrapping and borrowed until successful deinit.
+ * @param[in]     tx_frame_buf_size At least the selected codec's MIN_FRAME_LEN.
+ * A response needs resp_pdu_len + 3 bytes for RTU or + MBAP_LEN for TCP.
+ * Too-large responses are discarded; choose a size matching the callback budget.
  *
  * @retval ESY_OK              Success.
  * @retval ESY_ERR_INVALID_ARG Invalid arguments.

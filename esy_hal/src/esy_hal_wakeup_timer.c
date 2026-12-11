@@ -12,6 +12,9 @@ _Static_assert(sizeof(esy_hb_wakeup_timer_t) <=
                    sizeof(esy_hal_wakeup_timer_t),
                "platform wakeup timer storage is too small");
 
+_Static_assert(_Alignof(esy_hal_wakeup_timer_t) >= _Alignof(esy_hb_wakeup_timer_t),
+               "Storage alignment is insufficient for esy_hb_wakeup_timer_t");
+
 static esy_hb_wakeup_timer_t *driver_timer(
     esy_hal_wakeup_timer_t *timer) {
   return (esy_hb_wakeup_timer_t *)(void *)timer;

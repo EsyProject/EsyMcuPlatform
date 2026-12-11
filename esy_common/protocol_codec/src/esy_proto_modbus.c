@@ -52,7 +52,8 @@ uint16_t esy_proto_modbus_crc16(const uint8_t *data, uint16_t length) {
 
 esy_err_t esy_proto_modbus_frame_init(esy_proto_modbus_frame_t *frame,
                                       uint8_t *buf, size_t buf_size) {
-  if (!frame || !buf || buf_size == 0) return ESY_ERR_INVALID_ARG;
+  if (!frame || !buf || buf_size == 0 ||
+      buf_size > UINTPTR_MAX - (uintptr_t)buf) return ESY_ERR_INVALID_ARG;
   frame->buf = buf;
   frame->buf_size = buf_size;
   frame->len = 0;

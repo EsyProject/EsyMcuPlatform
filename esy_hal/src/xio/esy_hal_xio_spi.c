@@ -33,6 +33,10 @@ _Static_assert(sizeof(esy_hal_xio_spi_device_ctx_t) <=
                    ESY_SPI_DEVICE_BACKEND_BYTES,
                "ESY_SPI_DEVICE_BACKEND_BYTES is too small for XIO SPI");
 
+_Static_assert(_Alignof(esy_spi_device_binding_t) >= _Alignof(esy_hal_xio_spi_device_ctx_t) &&
+                   offsetof(esy_spi_device_binding_t, backend) % _Alignof(esy_hal_xio_spi_device_ctx_t) == 0u,
+               "Storage alignment is insufficient for esy_hal_xio_spi_device_ctx_t");
+
 /* ============== default configuration ============== */
 
 void esy_hal_xio_spi_default_cfg(esy_xio_spi_config_t *cfg) {

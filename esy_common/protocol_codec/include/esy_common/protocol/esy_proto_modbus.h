@@ -175,11 +175,12 @@ uint16_t esy_proto_modbus_crc16(const uint8_t *data, uint16_t length);
  * reinit leaves the previous initialized descriptor usable.
  *
  * @param[out] frame    Frame descriptor to initialize.
- * @param[in]  buf      External buffer pointer.
- * @param[in]  buf_size Buffer capacity in bytes.
+ * @param[in]  buf      External byte-aligned buffer pointer.
+ * @param[in]  buf_size Buffer capacity in bytes; its address range must not wrap.
+ * The caller supplies an actual object containing at least this many bytes.
  *
  * @retval ESY_OK              Success.
- * @retval ESY_ERR_INVALID_ARG Null pointers or zero size.
+ * @retval ESY_ERR_INVALID_ARG Null pointers, zero size or wrapping buffer range.
  */
 esy_err_t esy_proto_modbus_frame_init(esy_proto_modbus_frame_t *frame,
                                       uint8_t *buf,

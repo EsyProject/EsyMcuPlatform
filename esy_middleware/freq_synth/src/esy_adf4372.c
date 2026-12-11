@@ -93,6 +93,10 @@ typedef struct {
 
 _Static_assert(ESY_FREQ_SYNTH_PRIV_BYTES >= sizeof(adf4372_ctx_t),
                "ESY_FREQ_SYNTH_PRIV_BYTES is too small for adf4372_ctx_t");
+
+_Static_assert(_Alignof(esy_freq_synth_t) >= _Alignof(adf4372_ctx_t) &&
+                   offsetof(esy_freq_synth_t, backend) % _Alignof(adf4372_ctx_t) == 0u,
+               "Storage alignment is insufficient for adf4372_ctx_t");
 _Static_assert(ADF4372_FAST_SHADOW_COUNT <= 32u,
                "ADF4372 fast register shadow mask is too small");
 

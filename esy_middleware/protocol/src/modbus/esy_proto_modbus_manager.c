@@ -57,6 +57,12 @@ _Static_assert(ESY_PROTO_MODBUS_MASTER_PRIV_BYTES >=
 _Static_assert(ESY_PROTO_MODBUS_SLAVE_PRIV_BYTES >=
                    sizeof(esy_proto_modbus_slave_ctx_t),
                "ESY_PROTO_MODBUS_SLAVE_PRIV_BYTES too small");
+_Static_assert(_Alignof(esy_proto_modbus_master_t) >=
+                   _Alignof(esy_proto_modbus_master_ctx_t),
+               "Modbus master storage is misaligned");
+_Static_assert(_Alignof(esy_proto_modbus_slave_t) >=
+                   _Alignof(esy_proto_modbus_slave_ctx_t),
+               "Modbus slave storage is misaligned");
 
 static inline esy_proto_modbus_master_ctx_t *master_ctx(
     esy_proto_modbus_master_t *m) {
@@ -81,6 +87,13 @@ static inline const esy_proto_modbus_slave_ctx_t *slave_ctx_c(
 /* -------------------------------------------------------------------------- */
 /* Small helpers                                                              */
 /* -------------------------------------------------------------------------- */
+
+static bool storage_range_is_valid(const void *storage, size_t bytes,
+                                    size_t alignment) {
+  return storage != NULL && bytes != 0u &&
+         (uintptr_t)storage % alignment == 0u &&
+         bytes <= UINTPTR_MAX - (uintptr_t)storage;
+}
 
 static inline uint8_t clamp_prio(esy_proto_modbus_priority_t p) {
   if (p > ESY_PROTO_MODBUS_PRIORITY_HIGH)
@@ -250,9 +263,19 @@ esy_err_t esy_proto_modbus_master_init(
     return ESY_ERR_INVALID_ARG;
   if (!config->tx_fn || (config->defer_tx_completion && !config->is_tx_busy))
     return ESY_ERR_INVALID_ARG;
-  if (!config->tx_frame_buf || config->tx_frame_buf_size == 0)
+  const uint16_t minimum_frame_size =
+      config->frame_type == ESY_PROTO_MODBUS_FRAME_RTU
+          ? ESY_PROTO_MODBUS_RTU_MIN_FRAME_LEN : ESY_PROTO_MODBUS_TCP_MIN_FRAME_LEN;
+  if (!storage_range_is_valid(config->tx_frame_buf, config->tx_frame_buf_size, 1u) ||
+      config->tx_frame_buf_size < minimum_frame_size)
     return ESY_ERR_INVALID_ARG;
-  if (!config->slots || !config->payloads || config->slot_count == 0)
+  if (config->slot_count == 0 ||
+      !storage_range_is_valid(config->slots,
+          (size_t)config->slot_count * sizeof(*config->slots),
+          _Alignof(esy_prio_slot_t)) ||
+      !storage_range_is_valid(config->payloads,
+          (size_t)config->slot_count * sizeof(*config->payloads),
+          _Alignof(esy_proto_modbus_payload_t)))
     return ESY_ERR_INVALID_ARG;
 
   /* Clear opaque handle storage. */
@@ -517,9 +540,14 @@ esy_err_t esy_proto_modbus_slave_init(
       cfg->frame_type != ESY_PROTO_MODBUS_FRAME_TCP)
     return ESY_ERR_INVALID_ARG;
   if (!cfg->tx_fn || !cfg->on_request) return ESY_ERR_INVALID_ARG;
-  if (!cfg->resp_pdu_buf || cfg->resp_pdu_buf_size == 0)
+  if (!storage_range_is_valid(cfg->resp_pdu_buf, cfg->resp_pdu_buf_size, 1u))
     return ESY_ERR_INVALID_ARG;
-  if (!tx_frame_buf || tx_frame_buf_size == 0) return ESY_ERR_INVALID_ARG;
+  const uint16_t minimum_frame_size =
+      cfg->frame_type == ESY_PROTO_MODBUS_FRAME_RTU
+          ? ESY_PROTO_MODBUS_RTU_MIN_FRAME_LEN : ESY_PROTO_MODBUS_TCP_MIN_FRAME_LEN;
+  if (!storage_range_is_valid(tx_frame_buf, tx_frame_buf_size, 1u) ||
+      tx_frame_buf_size < minimum_frame_size)
+    return ESY_ERR_INVALID_ARG;
 
   /* Clear opaque handle storage. */
   memset(slave, 0, sizeof(*slave));

@@ -35,6 +35,9 @@ _Static_assert(_Alignof(esy_os_msg_buffer_static_storage_t) >=
 /* Compile-time guard: public storage must be large enough */
 _Static_assert(ESY_OS_MSG_BUFFER_STATIC_STORAGE_BYTES >= sizeof(struct esy_os_msg_buffer_static_impl_s),
                "ESY_OS_MSG_BUFFER_STATIC_STORAGE_BYTES too small");
+_Static_assert(sizeof(configMESSAGE_BUFFER_LENGTH_TYPE) <=
+                   ESY_OS_MSG_BUFFER_MESSAGE_OVERHEAD_BYTES,
+               "Native message header exceeds public sizing budget");
 
 static TickType_t esy_os_msg_buffer_ms_to_ticks_(uint32_t timeout_ms) {
   if (timeout_ms == UINT32_MAX) return portMAX_DELAY;
@@ -93,7 +96,10 @@ esy_err_t esy_os_msg_buffer_send(esy_os_msg_buffer_t *mbuf,
                                  const void *msg,
                                  size_t msg_len,
                                  uint32_t timeout_ms) {
-  if (!mbuf || !mbuf->handle || (!msg || msg_len == 0)) return ESY_ERR_INVALID_ARG;
+  if (!mbuf || !mbuf->handle || !msg || msg_len == 0 ||
+      msg_len > SIZE_MAX - sizeof(configMESSAGE_BUFFER_LENGTH_TYPE) ||
+      (size_t)(configMESSAGE_BUFFER_LENGTH_TYPE)msg_len != msg_len)
+    return ESY_ERR_INVALID_ARG;
 
   size_t sent = xMessageBufferSend(mbuf->handle,
                                    msg,
@@ -135,7 +141,10 @@ esy_err_t esy_os_msg_buffer_send_from_isr(esy_os_msg_buffer_t *mbuf,
                                           const void *msg,
                                           size_t msg_len,
                                           bool *need_yield) {
-  if (!mbuf || !mbuf->handle || (!msg || msg_len == 0)) return ESY_ERR_INVALID_ARG;
+  if (!mbuf || !mbuf->handle || !msg || msg_len == 0 ||
+      msg_len > SIZE_MAX - sizeof(configMESSAGE_BUFFER_LENGTH_TYPE) ||
+      (size_t)(configMESSAGE_BUFFER_LENGTH_TYPE)msg_len != msg_len)
+    return ESY_ERR_INVALID_ARG;
 
   BaseType_t hp_task_woken = pdFALSE;
   size_t sent = xMessageBufferSendFromISR(mbuf->handle,

@@ -128,8 +128,10 @@ typedef struct esy_device_config_s {
   const char *name;
   const esy_device_ops_t *ops;
   void *driver_ctx;
-  esy_device_t *const *dependencies;
-  uint32_t dependency_count;
+  esy_device_t *const *dependencies; /**< Naturally aligned immutable pointer array;
+      dependency_count * sizeof(esy_device_t *) bytes must fit SIZE_MAX and not
+      wrap the address. NULL is allowed when dependency_count is zero. */
+  uint32_t dependency_count; /**< Actual number of dependency array entries. */
   uint32_t supported_state_mask;
 } esy_device_config_t;
 
@@ -179,7 +181,10 @@ struct esy_device_s {
  * The arrays need not be initialized before registry init; successful init
  * initializes their complete capacity. Keep these arrays and this resource
  * descriptor alive and exclusively assigned to the registry until deinit
- * succeeds.
+ * succeeds. Each array has capacity elements with its element type's natural
+ * alignment: capacity * sizeof(esy_device_t *) bytes for devices and capacity *
+ * sizeof(uint32_t) bytes each for topology and work. Byte counts must fit SIZE_MAX
+ * and address ranges must not wrap. Actual object bounds are the caller's duty.
  */
 typedef struct esy_device_registry_static_resources_s {
   esy_device_t **devices;
@@ -219,7 +224,8 @@ struct esy_device_registry_s {
     uint32_t work[(device_capacity)];                             \
   } name
 
-/** @brief Bind declared storage to registry static resources. */
+/** @brief Bind declared storage to registry static resources.
+ * storage must contain the actual arrays from STATIC_STORAGE, not pointers. */
 #define ESY_DEVICE_REGISTRY_BIND_STATIC_RESOURCES(resources, storage) \
   do {                                                                \
     (resources)->devices = (storage).devices;                         \
@@ -240,7 +246,7 @@ struct esy_device_registry_s {
  * @param[in,out] registry Caller-owned registry storage.
  * @param[in] config Configuration with exclusively owned backing arrays.
  * @retval ESY_OK Registry initialized and accepting registrations.
- * @retval ESY_ERR_INVALID_ARG Invalid pointers or zero capacity.
+ * @retval ESY_ERR_INVALID_ARG Invalid pointers, alignment, capacity or byte range.
  * @retval ESY_ERR_STATE Registry is already initialized; it remains live.
  */
 esy_err_t esy_device_registry_init(esy_device_registry_t *registry,

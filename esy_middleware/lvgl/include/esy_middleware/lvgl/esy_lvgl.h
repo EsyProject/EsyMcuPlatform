@@ -84,7 +84,8 @@ typedef struct {
   uint32_t task_stack_buffer_size; /**< Stack bytes, a valid OS stack word multiple. */
   esy_os_task_static_storage_t *task_control_storage; /**< Native task storage. */
   esy_lvgl_event_t *event_queue_buffer; /**< Queue item backing array. */
-  uint32_t event_queue_depth; /**< Number of entries, nonzero. */
+  uint32_t event_queue_depth; /**< Nonzero event count, <= SIZE_MAX / sizeof(esy_lvgl_event_t).
+                             * Backing array must have this many elements; full returns OS queue rejection. */
   esy_os_queue_static_storage_t *event_queue_control_storage; /**< Queue storage. */
   uint8_t *draw_buffer1; /**< Required writable drawing buffer. */
   uint8_t *draw_buffer2; /**< Optional equally sized drawing buffer. */

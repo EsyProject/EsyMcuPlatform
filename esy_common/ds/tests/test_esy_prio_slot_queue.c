@@ -67,6 +67,20 @@ void test_maximum_capacity_keeps_last_slot_index_nonnegative(void) {
   esy_prio_slot_queue_deinit(&queue);
 }
 
+void test_invalid_slot_range_and_alignment_leave_queue_unchanged(void) {
+  esy_prio_slot_queue_t queue;
+  esy_prio_slot_t slots[2];
+  esy_prio_slot_queue_config_t cfg = {.slots = slots, .slot_count = 2u};
+  TEST_ASSERT_EQUAL(ESY_OK, esy_prio_slot_queue_init(&queue, &cfg));
+  TEST_ASSERT_EQUAL_INT16(0, esy_prio_slot_queue_alloc_slot(&queue, 7u));
+  cfg.slots = (esy_prio_slot_t *)((uint8_t *)slots + 1u);
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_prio_slot_queue_init(&queue, &cfg));
+  cfg.slots = (esy_prio_slot_t *)(UINTPTR_MAX - _Alignof(esy_prio_slot_t) + 1u);
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_prio_slot_queue_init(&queue, &cfg));
+  TEST_ASSERT_EQUAL_PTR(slots, queue.slots);
+  TEST_ASSERT_EQUAL_INT16(0, esy_prio_slot_queue_find_by_user_data(&queue, 7u));
+}
+
 void test_oversized_capacity_rejection_preserves_live_queue_and_supplied_slots(void) {
   esy_prio_slot_queue_t queue;
   esy_prio_slot_t live_slots[2];

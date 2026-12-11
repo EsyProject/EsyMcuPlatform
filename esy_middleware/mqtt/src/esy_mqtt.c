@@ -465,6 +465,14 @@ esy_err_t esy_mqtt_init(esy_mqtt_t *client, const esy_mqtt_config_t *config) {
       config->acknowledgement_timeout_ms > INT32_MAX) {
     return ESY_ERR_INVALID_ARG;
   }
+  uintptr_t buffer = (uintptr_t)config->static_resources->network_buffer;
+  uintptr_t owner = (uintptr_t)client;
+  size_t capacity = config->static_resources->network_buffer_size;
+  if (capacity > UINTPTR_MAX - buffer ||
+      (buffer <= owner ? owner - buffer < capacity :
+                         buffer - owner < sizeof(*client))) {
+    return ESY_ERR_INVALID_ARG;
+  }
   esy_mqtt_ctx_t *ctx = client_context(client);
   if (ctx->initialized) {
     return ctx->busy ? ESY_ERR_BUSY : ESY_ERR_STATE;

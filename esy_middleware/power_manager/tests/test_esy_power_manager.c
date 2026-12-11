@@ -1651,6 +1651,35 @@ void test_optional_timer_and_clock_contracts_fail_closed(void) {
   TEST_ASSERT_EQUAL(ESY_OK, esy_power_transaction_complete(&transaction, &result));
 }
 
+void test_init_rejects_misaligned_or_wrapping_arrays_before_clearing_storage(void) {
+  esy_power_manager_config_t config = manager_config(1u, false);
+  const esy_power_manager_static_resources_t original = s_ctx.power_resources;
+  unsigned char saved[sizeof(s_ctx.power_storage)];
+  memset(&s_ctx.power_storage, 0xa5, sizeof(s_ctx.power_storage));
+  memcpy(saved, &s_ctx.power_storage, sizeof(saved));
+  s_ctx.power_resources.locks = (esy_power_lock_t **)(void *)
+      ((unsigned char *)s_ctx.power_storage.locks + 1u);
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_power_manager_init(&s_ctx.manager, &config));
+  TEST_ASSERT_EQUAL_MEMORY(saved, &s_ctx.power_storage, sizeof(saved));
+  TEST_ASSERT_EQUAL_UINT32(0u, s_ctx.manager.magic);
+  s_ctx.power_resources = original;
+  s_ctx.power_resources.participants = (esy_power_quiesce_participant_t **)
+      (UINTPTR_MAX - (UINTPTR_MAX % _Alignof(esy_power_quiesce_participant_t *)));
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_power_manager_init(&s_ctx.manager, &config));
+  TEST_ASSERT_EQUAL_MEMORY(saved, &s_ctx.power_storage, sizeof(saved));
+  s_ctx.power_resources = original;
+#if SIZE_MAX <= UINT32_MAX
+  s_ctx.power_resources.constraint_capacity =
+      (uint32_t)(SIZE_MAX / sizeof(s_ctx.power_storage.constraints[0])) + 1u;
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_power_manager_init(&s_ctx.manager, &config));
+  TEST_ASSERT_EQUAL_MEMORY(saved, &s_ctx.power_storage, sizeof(saved));
+  s_ctx.power_resources = original;
+#endif
+  TEST_ASSERT_EQUAL(ESY_OK, esy_power_manager_init(&s_ctx.manager, &config));
+  TEST_ASSERT_NULL(s_ctx.power_storage.locks[0]);
+  TEST_ASSERT_EQUAL(ESY_OK, esy_power_manager_deinit(&s_ctx.manager));
+}
+
 void test_prepare_failure_matrix_balances_previously_prepared_resources(void) {
   for (uint32_t scenario = 0u; scenario < 6u; scenario++) {
     esy_power_request_t request;

@@ -36,7 +36,9 @@ extern "C" {
 /** @brief Caller-owned scratch borrowed until adapter deinit. */
 typedef struct {
     char *key_buffer; /**< Writable conversion buffer, disjoint from all live objects. */
-    size_t key_buffer_size; /**< At least KEY_BUFFER_MIN_BYTES, including the NUL. */
+    size_t key_buffer_size; /**< At least KEY_BUFFER_MIN_BYTES, including the NUL;
+        a maximum K-byte key needs K+1 bytes (K < SIZE_MAX). The byte-aligned
+        backing object must contain this many bytes and its range must not wrap. */
 } esy_remote_manager_settings_static_resources_t;
 
 /** @brief Descriptor copied by init; backing resources remain borrowed. */

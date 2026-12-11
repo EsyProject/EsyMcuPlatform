@@ -37,6 +37,9 @@ _Static_assert(_Alignof(esy_os_task_static_storage_t) >=
 _Static_assert(ESY_OS_TASK_STATIC_STORAGE_BYTES >=
                    sizeof(struct esy_os_task_static_impl_s),
                "ESY_OS_TASK_STATIC_STORAGE_BYTES too small");
+_Static_assert(ESY_OS_TASK_STACK_ALIGN >= _Alignof(StackType_t) &&
+                   ESY_OS_TASK_STACK_ALIGN % sizeof(StackType_t) == 0u,
+               "Public stack alignment must support native stack words");
 
 #ifdef ESY_PLATFORM_ESP32
 #include "freertos/portmacro.h"
@@ -60,6 +63,10 @@ esy_err_t esy_os_task_create_static(const char *name, esy_os_task_func_t func,
   if (stack_size_bytes == 0 || (stack_size_bytes % sizeof(StackType_t)) != 0) {
     return ESY_ERR_INVALID_ARG;
   }
+  uint32_t depth_words = stack_size_bytes / sizeof(StackType_t);
+  if ((uint32_t)(configSTACK_DEPTH_TYPE)depth_words != depth_words) {
+    return ESY_ERR_INVALID_ARG;
+  }
 
   /* Stack buffer must be properly aligned */
   if (((uintptr_t)stack_buffer % ESY_OS_TASK_STACK_ALIGN) != 0) {
@@ -78,8 +85,6 @@ esy_err_t esy_os_task_create_static(const char *name, esy_os_task_func_t func,
   memset(impl, 0, sizeof(*impl));
 
   /* Convert bytes -> words for FreeRTOS */
-  uint32_t depth_words = stack_size_bytes / sizeof(StackType_t);
-
   TaskHandle_t h = xTaskCreateStatic(
       func, name ? name : "esy_task", (configSTACK_DEPTH_TYPE)depth_words, arg,
       (UBaseType_t)priority, (StackType_t *)stack_buffer, &impl->native);

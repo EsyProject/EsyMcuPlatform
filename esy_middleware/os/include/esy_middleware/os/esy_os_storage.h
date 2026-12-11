@@ -33,6 +33,11 @@
  *
  * All static buffers must satisfy the published capacity and alignment. These
  * are ABI requirements in both C11 and C++17; rebuild consumers after changes.
+ * Opaque byte budgets reserve native control blocks plus wrapper state, not
+ * application payload or task stack. Each compiled port verifies its configured
+ * native layout against these budgets; unsupported growth fails compilation.
+ * Pointer APIs cannot discover the actual allocation size: the caller must
+ * supply the documented backing bytes and must not overstate array capacities.
  */
 #ifndef ESY_OS_STORAGE_H
 #define ESY_OS_STORAGE_H

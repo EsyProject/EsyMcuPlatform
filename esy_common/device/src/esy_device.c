@@ -46,6 +46,13 @@ static bool registry_is_valid(const esy_device_registry_t *registry) {
          (registry->static_resources != NULL);
 }
 
+static bool array_range_is_valid(const void *array, uint32_t count,
+                                 size_t element_size, size_t alignment) {
+  return array != NULL && (uintptr_t)array % alignment == 0u &&
+         count <= SIZE_MAX / element_size &&
+         (size_t)count * element_size <= UINTPTR_MAX - (uintptr_t)array;
+}
+
 static bool device_is_valid(const esy_device_t *device) {
   return (device != NULL) && (device->magic == ESY_DEVICE_MAGIC) &&
          registry_is_valid(device->registry) &&
@@ -314,8 +321,13 @@ esy_err_t esy_device_registry_init(esy_device_registry_t *registry,
   }
 
   resources = config->static_resources;
-  if ((resources->devices == NULL) || (resources->topology == NULL) ||
-      (resources->work == NULL) || (resources->capacity == 0u)) {
+  if ((resources->capacity == 0u) ||
+      !array_range_is_valid(resources->devices, resources->capacity,
+                            sizeof(*resources->devices), _Alignof(esy_device_t *)) ||
+      !array_range_is_valid(resources->topology, resources->capacity,
+                            sizeof(*resources->topology), _Alignof(uint32_t)) ||
+      !array_range_is_valid(resources->work, resources->capacity,
+                            sizeof(*resources->work), _Alignof(uint32_t))) {
     return ESY_ERR_INVALID_ARG;
   }
 
@@ -448,7 +460,9 @@ esy_err_t esy_device_register(esy_device_registry_t *registry,
       ((config->supported_state_mask &
         ESY_POWER_STATE_MASK(ESY_POWER_STATE_ACTIVE)) == 0u) ||
       ((config->supported_state_mask & ~valid_state_mask()) != 0u) ||
-      ((config->dependency_count > 0u) && (config->dependencies == NULL)) ||
+      ((config->dependency_count > 0u) &&
+       !array_range_is_valid(config->dependencies, config->dependency_count,
+                             sizeof(*config->dependencies), _Alignof(esy_device_t *))) ||
       (((config->supported_state_mask & deep_mask) != 0u) &&
        ((config->ops == NULL) || (config->ops->pm_action == NULL)))) {
     return ESY_ERR_INVALID_ARG;

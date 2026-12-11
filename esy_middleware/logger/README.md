@@ -381,6 +381,8 @@ backend task stack and libc formatting/output stack requirements.
 Pool-depth regressions cover rejection of one without changing the index
 storage, acceptance of the minimum depth two, repeated-init state precedence,
 and reuse after successful deinit for both buffered backends.
+The printf fixture also checks each backing capacity one entry/byte short,
+misaligned index/ring/control storage, and successful retry at exact capacity.
 
 Core tests cover work budgets, timed short-write retries, borrowed-buffer stop
 failure and DMA retention. Core and OS UART regressions separate successful and

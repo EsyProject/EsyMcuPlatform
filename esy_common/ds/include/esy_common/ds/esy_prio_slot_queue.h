@@ -86,7 +86,9 @@ typedef struct {
  * @brief Queue initialization configuration.
  */
 typedef struct {
-  esy_prio_slot_t *slots; /**< Slot array provided by the caller. */
+  esy_prio_slot_t *slots; /**< Naturally aligned array of slot_count elements;
+      sizeof(esy_prio_slot_t) bytes per element; its address range must not wrap.
+      Actual object length remains the caller's responsibility. */
   uint16_t slot_count; /**< 1..ESY_PRIO_SLOT_QUEUE_MAX_SLOT_COUNT slots. */
 } esy_prio_slot_queue_config_t;
 

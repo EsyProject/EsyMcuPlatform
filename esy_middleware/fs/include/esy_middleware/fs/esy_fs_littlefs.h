@@ -39,13 +39,13 @@ typedef struct {
     esy_fs_littlefs_dir_t *directories; /**< Typed directory pool, or NULL for zero count. */
     size_t directory_count; /**< Number of directory slots. */
     void *read_buffer; /**< Shared read cache. */
-    size_t read_capacity; /**< Read buffer capacity in bytes. */
+    size_t read_capacity; /**< At least device.cache_size bytes. */
     void *program_buffer; /**< Shared program cache, accessible to the media provider. */
-    size_t program_capacity; /**< Program buffer capacity in bytes. */
+    size_t program_capacity; /**< At least device.cache_size bytes. */
     void *lookahead_buffer; /**< Block allocation bitmap. */
-    size_t lookahead_capacity; /**< Bitmap capacity in bytes. */
+    size_t lookahead_capacity; /**< At least device.lookahead_size bytes. */
     void *file_buffers; /**< Contiguous per-file caches, accessible to the media provider. */
-    size_t file_buffers_capacity; /**< Combined file-cache capacity in bytes. */
+    size_t file_buffers_capacity; /**< At least file_count*device.cache_size bytes; multiplication must fit size_t. */
 } esy_fs_littlefs_static_resources_t;
 
 /**

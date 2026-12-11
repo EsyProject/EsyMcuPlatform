@@ -22,6 +22,10 @@ _Static_assert(sizeof(esy_hal_spi_device_ctx_t) <=
                    ESY_SPI_DEVICE_BACKEND_BYTES,
                "ESY_SPI_DEVICE_BACKEND_BYTES is too small");
 
+_Static_assert(_Alignof(esy_spi_device_binding_t) >= _Alignof(esy_hal_spi_device_ctx_t) &&
+                   offsetof(esy_spi_device_binding_t, backend) % _Alignof(esy_hal_spi_device_ctx_t) == 0u,
+               "Storage alignment is insufficient for esy_hal_spi_device_ctx_t");
+
 /* ================= vt_*: sole ops implementation =================
  * Notes:
  * - HAL public APIs call spi->ops->* and do not perform board or index

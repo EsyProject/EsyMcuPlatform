@@ -34,7 +34,14 @@ esy_err_t esy_block_pool_init(esy_block_pool_t *pool, uint8_t *buffer,
   if (!pool || !buffer || !index_stack) {
     return ESY_ERR_INVALID_ARG;
   }
-  if (block_size == 0u || block_count == 0u) {
+  const size_t count = block_count;
+  if (block_size == 0u || block_count == 0u || block_count > INT32_MAX ||
+      block_count > SIZE_MAX / block_size ||
+      (size_t)block_count * block_size > UINTPTR_MAX - (uintptr_t)buffer ||
+      count > SIZE_MAX / sizeof(*index_stack) ||
+      (size_t)block_count * sizeof(*index_stack) >
+          UINTPTR_MAX - (uintptr_t)index_stack ||
+      (uintptr_t)index_stack % _Alignof(uint32_t) != 0u) {
     return ESY_ERR_INVALID_ARG;
   }
 

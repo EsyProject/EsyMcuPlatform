@@ -63,7 +63,8 @@ typedef struct {
 /** @brief Caller-owned descriptor storage, valid until deinit succeeds. */
 typedef struct {
   esy_uart_tx_scheduler_tx_request_t *requests; /**< Aligned request array. */
-  uint32_t request_count; /**< Power of two >=2; capacity is count minus one. */
+  uint32_t request_count; /**< Power of two >=2; capacity is count minus one.
+                          * Total request bytes must fit UINT32_MAX and SIZE_MAX. */
 } esy_uart_tx_scheduler_static_resources_t;
 /** @brief Initialize TX only. No UART initialization or RX operations.
  * @return OK; INVALID_ARG for invalid storage; STATE if already initialized;

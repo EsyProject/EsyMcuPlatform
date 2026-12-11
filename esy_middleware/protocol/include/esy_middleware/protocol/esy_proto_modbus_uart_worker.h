@@ -105,7 +105,8 @@ typedef struct {
   /**
    * @brief Caller-owned OS task stack buffer.
    *
-   * Must be aligned to @ref ESY_OS_TASK_STACK_ALIGN.
+   * Must be aligned to @ref ESY_OS_TASK_STACK_ALIGN. The complete supplied
+   * byte range must not wrap; capacity must cover the selected task_stack_size.
    */
   void *task_stack_buffer;
 
@@ -278,7 +279,8 @@ typedef struct {
   /**
    * @brief Caller-owned OS task stack buffer.
    *
-   * Must be aligned to @ref ESY_OS_TASK_STACK_ALIGN.
+   * Must be aligned to @ref ESY_OS_TASK_STACK_ALIGN. The complete supplied
+   * byte range must not wrap; capacity must cover the selected task_stack_size.
    */
   void *task_stack_buffer;
 

@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 EsyProject contributors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+:defines:
+  :test:
+    - TEST_UBASE_TYPE=uint16_t
+    - configSTACK_DEPTH_TYPE=uint16_t
+    - configMESSAGE_BUFFER_LENGTH_TYPE=uint16_t

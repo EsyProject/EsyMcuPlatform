@@ -38,6 +38,16 @@ static bool json_space(char c)
     return c == ' ' || c == '\t' || c == '\n' || c == '\r';
 }
 
+static bool ranges_overlap(const void *a, size_t a_size,
+                           const void *b, size_t b_size)
+{
+    const uintptr_t a_begin = (uintptr_t)a;
+    const uintptr_t b_begin = (uintptr_t)b;
+    if (a_size > UINTPTR_MAX - a_begin || b_size > UINTPTR_MAX - b_begin)
+        return true;
+    return a_begin < b_begin + b_size && b_begin < a_begin + a_size;
+}
+
 static esy_json_type_t classify(char c)
 {
     switch (c) {
@@ -225,7 +235,8 @@ esy_err_t esy_json_parse(const char *data, size_t length, esy_json_value_t *valu
     size_t last = length;
     esy_json_value_t result;
     esy_err_t status;
-    if (data == NULL || length == 0u || value == NULL) {
+    if (data == NULL || length == 0u || value == NULL ||
+        length > UINTPTR_MAX - (uintptr_t)data) {
         return ESY_ERR_INVALID_ARG;
     }
     status = provider_status(JSON_Validate(data, length));
@@ -254,7 +265,10 @@ esy_err_t esy_json_iterator_init(esy_json_iterator_t *iterator,
     json_iterator_ctx_t ctx = {0};
     esy_err_t status;
     if (iterator == NULL || collection == NULL ||
-        (collection->type != ESY_JSON_ARRAY && collection->type != ESY_JSON_OBJECT)) {
+        ranges_overlap(iterator, sizeof(*iterator), collection, sizeof(*collection)))
+        return ESY_ERR_INVALID_ARG;
+    if ((collection->type != ESY_JSON_ARRAY && collection->type != ESY_JSON_OBJECT) ||
+        ranges_overlap(iterator, sizeof(*iterator), collection->data, collection->length)) {
         return ESY_ERR_INVALID_ARG;
     }
     status = esy_json_parse(collection->data, collection->length, &ctx.collection);

@@ -106,7 +106,10 @@ static esy_err_t validate_static_resources(
     uint8_t core_count, size_t block_size, uint32_t pool_block_count) {
   if (resources == NULL || resources->pool_buffers == NULL ||
       resources->pool_index_stacks == NULL ||
-      resources->ready_ring_slots == NULL) {
+      resources->ready_ring_slots == NULL ||
+      (uintptr_t)resources->pool_index_stacks % _Alignof(uint32_t) != 0u ||
+      (uintptr_t)resources->ready_ring_slots %
+          _Alignof(esy_logger_backend_printf_ready_slot_t) != 0u) {
     return ESY_ERR_INVALID_ARG;
   }
 

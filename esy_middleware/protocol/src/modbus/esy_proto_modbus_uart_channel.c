@@ -112,6 +112,9 @@ static esy_err_t esy_proto_modbus_uart_rx_poll(esy_proto_modbus_uart_rx_t *rx, u
 _Static_assert(sizeof(esy_proto_modbus_uart_master_channel_t) <=
                    ESY_PROTO_MODBUS_UART_MASTER_CHANNEL_STORAGE_BYTES,
                "ESY_PROTO_MODBUS_UART_MASTER_CHANNEL_STORAGE_BYTES is too small");
+_Static_assert(_Alignof(esy_proto_modbus_uart_master_channel_storage_t) >=
+                   _Alignof(esy_proto_modbus_uart_master_channel_t),
+               "Modbus UART master storage is misaligned");
 
 static void esy_proto_modbus_uart_master_tx_done(const uint8_t *data, size_t length,
     esy_uart_tx_scheduler_tx_status_t status, esy_err_t error, void *arg) {
@@ -395,6 +398,9 @@ esy_err_t esy_proto_modbus_uart_master_channel_abort_all(
 _Static_assert(sizeof(esy_proto_modbus_uart_slave_channel_t) <=
                    ESY_PROTO_MODBUS_UART_SLAVE_CHANNEL_STORAGE_BYTES,
                "ESY_PROTO_MODBUS_UART_SLAVE_CHANNEL_STORAGE_BYTES is too small");
+_Static_assert(_Alignof(esy_proto_modbus_uart_slave_channel_storage_t) >=
+                   _Alignof(esy_proto_modbus_uart_slave_channel_t),
+               "Modbus UART slave storage is misaligned");
 
 static void esy_proto_modbus_uart_slave_tx_done(const uint8_t *data, size_t length,
     esy_uart_tx_scheduler_tx_status_t status, esy_err_t error, void *arg) {

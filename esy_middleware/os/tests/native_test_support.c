@@ -201,18 +201,21 @@ size_t xStreamBufferSpacesAvailable(StreamBufferHandle_t buffer) {return buffer-
 MessageBufferHandle_t xMessageBufferCreateStatic(size_t capacity, uint8_t *data, StaticMessageBuffer_t *storage) {return xStreamBufferCreateStatic(capacity, 1, data, storage);}
 size_t xMessageBufferSend(MessageBufferHandle_t buffer, const void *data, size_t size, TickType_t ticks) {
   s_ctx.public.ticks = ticks;
-  if (size + sizeof(size) > buffer->capacity - buffer->used) return 0;
-  xStreamBufferSend(buffer, &size, sizeof(size), ticks);
+  configMESSAGE_BUFFER_LENGTH_TYPE length = (configMESSAGE_BUFFER_LENGTH_TYPE)size;
+  assert((size_t)length == size && size <= SIZE_MAX - sizeof(length));
+  if (size + sizeof(length) > buffer->capacity - buffer->used) return 0;
+  xStreamBufferSend(buffer, &length, sizeof(length), ticks);
   return xStreamBufferSend(buffer, data, size, ticks);
 }
 size_t xStreamBufferNextMessageLengthBytes(MessageBufferHandle_t buffer) {
-  size_t size = 0;
+  configMESSAGE_BUFFER_LENGTH_TYPE size = 0;
   if (buffer->used) memcpy(&size, buffer->data, sizeof(size));
   return size;
 }
 size_t xMessageBufferReceive(MessageBufferHandle_t buffer, void *data, size_t size, TickType_t ticks) {
   s_ctx.public.ticks = ticks;
-  size_t next = xStreamBufferNextMessageLengthBytes(buffer), ignored;
+  size_t next = xStreamBufferNextMessageLengthBytes(buffer);
+  configMESSAGE_BUFFER_LENGTH_TYPE ignored;
   if (!next || next > size) return 0;
   xStreamBufferReceive(buffer, &ignored, sizeof(ignored), ticks);
   return xStreamBufferReceive(buffer, data, next, ticks);

@@ -143,6 +143,8 @@ esy_err_t esy_diagnostics_init(esy_diagnostics_t *diagnostics,
         return ESY_ERR_INVALID_ARG;
     const esy_diagnostics_static_resources_t resources = *config->static_resources;
     if ((resources.entries == NULL && resources.count != 0u) ||
+        (resources.count != 0u &&
+         (uintptr_t)resources.entries % _Alignof(esy_diagnostics_entry_t) != 0u) ||
         resources.count > SIZE_MAX / sizeof(*resources.entries))
         return ESY_ERR_INVALID_ARG;
 #if SIZE_MAX > UINT32_MAX

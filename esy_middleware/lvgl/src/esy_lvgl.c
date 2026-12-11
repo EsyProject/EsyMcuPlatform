@@ -304,8 +304,13 @@ static esy_err_t validate(const esy_lvgl_config_t *config) {
   if (!r->context || !r->task_stack_buffer || !r->task_stack_buffer_size ||
       !r->task_control_storage || !r->event_queue_buffer || !r->event_queue_depth ||
       !r->event_queue_control_storage || !r->draw_buffer1 ||
+      r->event_queue_depth > SIZE_MAX / sizeof(*r->event_queue_buffer) ||
       r->draw_buffer_size < (uint32_t)config->width * LVGL_PIXEL_BYTES ||
+      (uintptr_t)r->context % _Alignof(esy_lvgl_t) ||
       (uintptr_t)r->task_stack_buffer % ESY_OS_TASK_STACK_ALIGN ||
+      (uintptr_t)r->task_control_storage % ESY_OS_TASK_STATIC_STORAGE_ALIGN ||
+      (uintptr_t)r->event_queue_buffer % _Alignof(esy_lvgl_event_t) ||
+      (uintptr_t)r->event_queue_control_storage % ESY_OS_QUEUE_STATIC_STORAGE_ALIGN ||
       (uintptr_t)r->draw_buffer1 % LV_DRAW_BUF_ALIGN ||
       (r->draw_buffer2 && (uintptr_t)r->draw_buffer2 % LV_DRAW_BUF_ALIGN))
     return ESY_ERR_INVALID_ARG;

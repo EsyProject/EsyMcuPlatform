@@ -153,6 +153,10 @@ immutable table and hold separate user contexts. Events are borrowed only until
 `run` returns. There is no heap, hidden singleton, recursion, timer, task, queue,
 hardware handle or device power-management registration.
 
+Choose table capacity in states and provide that many `esy_smf_state_t` entries.
+Init checks the table's natural alignment and byte-count/address representability
+before walking links. It cannot infer an array's true length from its pointer.
+
 For N states and maximum ancestry depth D, validation takes O(N*D) time.
 Dispatch and transitions use O(D*D) framework work and O(1) auxiliary storage.
 A run executes at most D run callbacks, D exit callbacks and D entry callbacks;

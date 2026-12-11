@@ -38,6 +38,10 @@ typedef struct {
 _Static_assert(ESY_UART_PRIV_BYTES >= sizeof(esp32_uart_ctx_t),
                "ESY_UART_PRIV_BYTES too small");
 
+_Static_assert(_Alignof(esy_uart_t) >= _Alignof(esp32_uart_ctx_t) &&
+                   offsetof(esy_uart_t, backend) % _Alignof(esp32_uart_ctx_t) == 0u,
+               "Storage alignment is insufficient for esp32_uart_ctx_t");
+
 typedef struct {
   _Atomic(esy_uart_t *) owners[ESP32_UART_MAX];
 } esy_hb_uart_ctx_t;

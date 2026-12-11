@@ -103,7 +103,8 @@ typedef struct esy_os_semaphore_static_storage_s {
  *
  * Uses caller-provided opaque storage and performs no dynamic memory allocation.
  *
- * @param[in]  max_count  Maximum semaphore count (must be > 0).
+ * @param[in]  max_count  Positive maximum count; must fit the native OS count
+ *                        type, otherwise INVALID_ARG is returned before creation.
  * @param[in]  init_count Initial semaphore count (must be <= max_count).
  * @param[in]  storage    Caller-provided opaque static storage object (must not be NULL).
  *                        Must persist for the lifetime of the semaphore.

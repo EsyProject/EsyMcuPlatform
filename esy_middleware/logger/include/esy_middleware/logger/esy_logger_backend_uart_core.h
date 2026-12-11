@@ -50,7 +50,13 @@ typedef struct {
       uint8_t bytes[8u]; /**< Opaque ready-ring slot bytes. */
 } esy_logger_backend_uart_ready_slot_t;
 
-/** @brief Borrowed pool and queue storage; no task resources. */
+/** @brief Borrowed pool and queue storage; no task resources.
+ * Reserve pool_block_count * block_size payload bytes and pool_block_count
+ * index entries and ready slots, in addition to the opaque context. Typed
+ * pointers require their declared alignment. Insufficient/misaligned storage
+ * returns INVALID_ARG before use. An exhausted pool returns NO_MEM from
+ * acquire_buffer; a failed submission returns its lease according to backend
+ * interface rules. Lengths must not exceed the acquired block capacity. */
 typedef struct {
   esy_logger_backend_uart_context_storage_t
       *context_storage; /**< Zero-initialized state reserved for this instance. */
@@ -107,7 +113,7 @@ typedef struct {
 
 
   /* Transmit buffer pool */
-  size_t   block_size;         /**< Size of each buffer block in bytes. */
+  size_t   block_size;         /**< Bytes per block, 1..128. */
   uint32_t pool_block_count;   /**< Pool blocks (power of two, 2..32). */
 
   /* DMA / short-packet strategy */

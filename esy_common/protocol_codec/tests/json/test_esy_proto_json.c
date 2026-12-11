@@ -132,6 +132,38 @@ void test_iterator_rejects_zero_handle_wrong_type_and_invalid_arguments(void) {
     TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_json_iterator_next(&iterator, &key, NULL));
 }
 
+void test_iterator_rejects_wrapping_or_self_overlapping_sources_before_reading(void) {
+    esy_json_iterator_t iterator;
+    memset(&iterator, 0xa5, sizeof(iterator));
+    unsigned char before[sizeof(iterator)];
+    memcpy(before, &iterator, sizeof(before));
+    esy_json_value_t collection = {(const char *)(UINTPTR_MAX - 1u), 4u, ESY_JSON_ARRAY};
+    esy_json_value_t output = {"sentinel", 8u, ESY_JSON_STRING};
+    const esy_json_value_t saved_output = output;
+    TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG,
+        esy_json_parse(collection.data, collection.length, &output));
+    assert_view_unchanged(&saved_output, &output);
+    TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_json_iterator_init(&iterator, &collection));
+    TEST_ASSERT_EQUAL_MEMORY(before, &iterator, sizeof(before));
+    collection = (esy_json_value_t){"[7]", 3u, ESY_JSON_ARRAY};
+    TEST_ASSERT_EQUAL(ESY_OK, esy_json_iterator_init(&iterator, &collection));
+    memcpy(before, &iterator, sizeof(before));
+    collection.length = SIZE_MAX;
+    TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_json_iterator_init(&iterator, &collection));
+    collection.data = (const char *)iterator.storage.bytes;
+    collection.length = 2u;
+    TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_json_iterator_init(&iterator, &collection));
+    TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_json_iterator_init(&iterator,
+        (const esy_json_value_t *)(const void *)&iterator));
+    TEST_ASSERT_EQUAL_MEMORY(before, &iterator, sizeof(before));
+    esy_json_value_t key, value;
+    TEST_ASSERT_EQUAL(ESY_OK, esy_json_iterator_next(&iterator, &key, &value));
+    TEST_ASSERT_EQUAL_CHAR('7', value.data[0]);
+    collection = (esy_json_value_t){"[]", 2u, ESY_JSON_ARRAY};
+    TEST_ASSERT_EQUAL(ESY_OK, esy_json_iterator_init(&iterator, &collection));
+    TEST_ASSERT_EQUAL(ESY_ERR_NOT_SUPPORTED, esy_json_iterator_next(&iterator, &key, &value));
+}
+
 void test_object_get_matches_decoded_keys_including_empty_unicode_and_embedded_nul(void) {
     esy_json_value_t root, value;
     uint64_t integer;
@@ -521,6 +553,55 @@ void test_writer_init_overwrites_uninitialized_storage_and_failure_preserves_liv
     resources.frame_storage = frames;
     resources.buffer = NULL;
     TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_json_writer_init(&writer, &resources));
+}
+
+void test_writer_rejects_wrapping_workspaces_and_aliases_before_mutation(void) {
+    esy_json_writer_t writer;
+    memset(&writer, 0xa5, sizeof(writer));
+    unsigned char before[sizeof(writer)];
+    memcpy(before, &writer, sizeof(before));
+    char buffer[32] = "sentinel";
+    uint8_t frames[2] = {0xa5u, 0x5au};
+    esy_json_writer_resources_t resources = {buffer, SIZE_MAX, frames, sizeof(frames)};
+    TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_json_writer_init(&writer, &resources));
+    TEST_ASSERT_EQUAL_MEMORY(before, &writer, sizeof(before));
+    TEST_ASSERT_EQUAL_STRING("sentinel", buffer);
+    resources.buffer_capacity = sizeof(buffer);
+    resources.frame_capacity = SIZE_MAX;
+    TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_json_writer_init(&writer, &resources));
+    TEST_ASSERT_EQUAL_MEMORY(before, &writer, sizeof(before));
+    init_writer(&writer, buffer, sizeof(buffer), frames, sizeof(frames));
+    TEST_ASSERT_EQUAL(ESY_OK, esy_json_writer_u64(&writer, 7u));
+    memcpy(before, &writer, sizeof(before));
+    const esy_json_writer_resources_t invalid[] = {
+        {(char *)(UINTPTR_MAX - 1u), sizeof(buffer), frames, sizeof(frames)},
+        {buffer, sizeof(buffer), (uint8_t *)(UINTPTR_MAX - 1u), sizeof(frames)},
+        {(char *)writer.storage.bytes, 1u, frames, sizeof(frames)},
+        {buffer, sizeof(buffer), writer.storage.bytes, 1u},
+        {(char *)&resources, sizeof(resources), frames, sizeof(frames)},
+        {buffer, sizeof(buffer), (uint8_t *)&resources, sizeof(resources)},
+        {buffer, sizeof(buffer), (uint8_t *)buffer + 1u, sizeof(frames)},
+    };
+    for (size_t i = 0u; i < sizeof(invalid) / sizeof(invalid[0]); ++i) {
+        resources = invalid[i];
+        TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_json_writer_init(&writer, &resources));
+        TEST_ASSERT_EQUAL_MEMORY(before, &writer, sizeof(before));
+        TEST_ASSERT_EQUAL_STRING("7", buffer);
+        TEST_ASSERT_EQUAL_HEX8(0xa5u, frames[0]);
+        TEST_ASSERT_EQUAL_HEX8(0x5au, frames[1]);
+    }
+    TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_json_writer_init(&writer,
+        (const esy_json_writer_resources_t *)(const void *)&writer));
+    TEST_ASSERT_EQUAL_MEMORY(before, &writer, sizeof(before));
+    const char *output;
+    size_t length;
+    TEST_ASSERT_EQUAL(ESY_OK, esy_json_writer_finish(&writer, &output, &length));
+    TEST_ASSERT_EQUAL_STRING("7", output);
+    init_writer(&writer, buffer, sizeof(buffer), frames, sizeof(frames));
+    TEST_ASSERT_EQUAL(ESY_OK, esy_json_writer_begin_array(&writer));
+    TEST_ASSERT_EQUAL(ESY_OK, esy_json_writer_end(&writer));
+    TEST_ASSERT_EQUAL(ESY_OK, esy_json_writer_finish(&writer, &output, &length));
+    TEST_ASSERT_EQUAL_STRING("[]", output);
 }
 
 void test_writer_checks_null_arguments_and_zero_handles(void) {

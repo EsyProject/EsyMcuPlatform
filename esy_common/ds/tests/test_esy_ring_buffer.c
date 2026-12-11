@@ -15,6 +15,17 @@ void setUp(void) {}
 
 void tearDown(void) {}
 
+void test_esy_ring_buffer_rejects_wrapping_storage_before_rebinding(void) {
+    esy_ring_buffer_t ring;
+    uint8_t storage[8];
+    TEST_ASSERT_EQUAL_INT32(ESY_OK, esy_ring_buffer_init(&ring, storage, sizeof(storage)));
+    esy_ring_buffer_commit_write(&ring, 1u);
+    TEST_ASSERT_EQUAL_INT32(ESY_ERR_INVALID_ARG,
+        esy_ring_buffer_init(&ring, (uint8_t *)(UINTPTR_MAX - 3u), 8u));
+    TEST_ASSERT_EQUAL_PTR(storage, ring.buffer);
+    TEST_ASSERT_EQUAL_UINT32(1u, esy_ring_buffer_used(&ring));
+}
+
 void test_esy_ring_buffer_init_rejects_invalid_arguments(void) {
   esy_ring_buffer_t rb;
   uint8_t storage[8];

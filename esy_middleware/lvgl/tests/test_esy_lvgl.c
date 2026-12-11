@@ -169,6 +169,25 @@ void test_unattached_handles_and_missing_park_support_fail_closed(void) {
   s_ctx.input.read=pointer_read; fake_esy_os_task_set_park_supported(false);
   TEST_ASSERT_EQUAL(ESY_ERR_NOT_SUPPORTED, esy_lvgl_create(&s_ctx.config, &s_ctx.handle));
 }
+
+void test_misaligned_context_and_os_backing_are_rejected_before_access(void) {
+  esy_lvgl_static_resources_t valid = s_ctx.resources;
+  s_ctx.resources.context = (void *)((uint8_t *)valid.context + 1u);
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_lvgl_create(&s_ctx.config, &s_ctx.handle));
+  s_ctx.resources = valid;
+  s_ctx.resources.event_queue_buffer = (void *)((uint8_t *)valid.event_queue_buffer + 1u);
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_lvgl_create(&s_ctx.config, &s_ctx.handle));
+  s_ctx.resources = valid;
+  s_ctx.resources.task_control_storage = (void *)((uint8_t *)valid.task_control_storage + 1u);
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_lvgl_create(&s_ctx.config, &s_ctx.handle));
+  s_ctx.resources = valid;
+  s_ctx.resources.event_queue_control_storage = (void *)((uint8_t *)valid.event_queue_control_storage + 1u);
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_lvgl_create(&s_ctx.config, &s_ctx.handle));
+  TEST_ASSERT_NULL(s_ctx.handle);
+  TEST_ASSERT_EQUAL_UINT32(0u, fake_esy_os_queue_get_observations()->create_count);
+  s_ctx.resources = valid;
+  create();
+}
 void test_queue_and_task_failure_allow_retry(void) {
   fake_esy_os_queue_set_create_result(ESY_ERR_NO_MEM);
   TEST_ASSERT_EQUAL(ESY_ERR_NO_MEM, esy_lvgl_create(&s_ctx.config, &s_ctx.handle));

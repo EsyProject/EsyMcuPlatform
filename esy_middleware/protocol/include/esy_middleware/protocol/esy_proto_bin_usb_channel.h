@@ -64,6 +64,12 @@ typedef struct {
   } priv;
 } esy_proto_bin_usb_channel_t;
 
+/** @brief Caller-owned buffers using the session's byte-storage contract.
+ * Queue bytes are tx_queue_block_count * (tx_payload_max +
+ * ESY_PROTO_BIN_TX_BLOCK_OVERHEAD_BYTES); TX/RX work bytes are the corresponding
+ * payload limit plus ESY_PROTO_BIN_OVERHEAD_BYTES. Queue bytes must fit UINT32_MAX
+ * and SIZE_MAX; all byte buffers need no additional alignment. Init rejects
+ * insufficient/overlapping/wrapping storage before borrowing it. */
 typedef struct {
   uint8_t *tx_queue_storage;
   size_t tx_queue_storage_size;

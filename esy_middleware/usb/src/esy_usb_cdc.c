@@ -30,6 +30,10 @@ typedef struct {
 _Static_assert(ESY_USB_CDC_PRIV_BYTES >= sizeof(esy_usb_cdc_context_t),
                "ESY_USB_CDC_PRIV_BYTES too small");
 
+_Static_assert(_Alignof(esy_usb_cdc_t) >= _Alignof(esy_usb_cdc_context_t) &&
+                   offsetof(esy_usb_cdc_t, backend) % _Alignof(esy_usb_cdc_context_t) == 0u,
+               "Storage alignment is insufficient for esy_usb_cdc_context_t");
+
 static esy_usb_cdc_module_ctx_t s_ctx;
 
 static inline bool itf_valid(uint8_t itf) {

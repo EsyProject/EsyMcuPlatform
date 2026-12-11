@@ -72,7 +72,14 @@ typedef enum {
   ESY_SETTINGS_UNCERTAIN = 2 /**< A save failed and may already have committed. */
 } esy_settings_state_t;
 
-/** @brief RAM borrowed for the complete initialized lifetime; no initial clearing required. */
+/**
+ * @brief Byte-aligned RAM borrowed until deinit; no initial clearing required.
+ *
+ * Each buffer and the file must hold the complete snapshot: 16 bytes plus
+ * the sum of (8 + key bytes excluding NUL + value bytes) for all entries.
+ * Compute this budget without size_t overflow and keep it at most UINT32_MAX.
+ * Set checks the actual resulting size; NO_MEM preserves all staged values.
+ */
 typedef struct {
   uint8_t *working_buffer; /**< Writable packed working snapshot. */
   uint8_t *scratch_buffer; /**< Separate writable loading/editing workspace. */

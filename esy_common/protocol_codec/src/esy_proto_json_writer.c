@@ -262,12 +262,35 @@ static esy_err_t write_integer(esy_json_writer_t *writer,
     return write_literal(writer, number + offset, sizeof(number) - offset);
 }
 
+static bool ranges_overlap(const void *a, size_t a_size,
+                           const void *b, size_t b_size)
+{
+    const uintptr_t a_begin = (uintptr_t)a;
+    const uintptr_t b_begin = (uintptr_t)b;
+    if (a_size > UINTPTR_MAX - a_begin || b_size > UINTPTR_MAX - b_begin)
+        return true;
+    return a_begin < b_begin + b_size && b_begin < a_begin + a_size;
+}
+
 esy_err_t esy_json_writer_init(esy_json_writer_t *writer,
                                const esy_json_writer_resources_t *resources)
 {
-    if (writer == NULL || resources == NULL || resources->buffer == NULL ||
+    if (writer == NULL || resources == NULL ||
+        ranges_overlap(writer, sizeof(*writer), resources, sizeof(*resources)))
+        return ESY_ERR_INVALID_ARG;
+    if (resources->buffer == NULL ||
         resources->buffer_capacity == 0u || resources->frame_storage == NULL ||
-        resources->frame_capacity == 0u) {
+        resources->frame_capacity == 0u ||
+        ranges_overlap(writer, sizeof(*writer), resources->buffer,
+                       resources->buffer_capacity) ||
+        ranges_overlap(writer, sizeof(*writer), resources->frame_storage,
+                       resources->frame_capacity) ||
+        ranges_overlap(resources, sizeof(*resources), resources->buffer,
+                       resources->buffer_capacity) ||
+        ranges_overlap(resources, sizeof(*resources), resources->frame_storage,
+                       resources->frame_capacity) ||
+        ranges_overlap(resources->buffer, resources->buffer_capacity,
+                       resources->frame_storage, resources->frame_capacity)) {
         return ESY_ERR_INVALID_ARG;
     }
     esy_json_writer_ctx_t ctx = {0};

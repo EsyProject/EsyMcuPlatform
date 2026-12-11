@@ -132,6 +132,8 @@ lookup additionally searches exact names in O(count). Each individual name is
 at most 48 bytes. The public count is at most UINT32_MAX and must fit a native
 array size; consumers budget their actual catalogue and source cost. There is
 no automatic polling interval or time calculation.
+The inventory is a naturally aligned typed array. Init rejects misalignment and
+overflowing element/address ranges before reading an entry and preserves the handle.
 
 ## Verification
 

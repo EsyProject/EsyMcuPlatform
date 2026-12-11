@@ -428,6 +428,9 @@ void test_diagnostics_invalid_pointer_ranges_and_inventory_sizes_fail_before_acc
     expect_invalid_init();
 #endif
     s_ctx.resources.count = 2u;
+    s_ctx.resources.entries = (const esy_diagnostics_entry_t *)(const void *)
+        ((const unsigned char *)s_ctx.entries + 1u);
+    expect_invalid_init();
     s_ctx.resources.entries = (const esy_diagnostics_entry_t *)(uintptr_t)(UINTPTR_MAX - 1u);
     expect_invalid_init();
     s_ctx.resources.entries = s_ctx.entries;

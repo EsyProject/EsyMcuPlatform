@@ -12,7 +12,9 @@
 esy_err_t esy_block_ring_init(esy_block_ring_t *rb, uint8_t *buffer,
                               uint32_t block_size, uint32_t block_count) {
   if (!rb || !buffer || block_size == 0u || block_count < 2u ||
-      !esy_is_power_of_two_u32(block_count)) {
+      !esy_is_power_of_two_u32(block_count) ||
+      block_count > SIZE_MAX / block_size ||
+      (size_t)block_count * block_size > UINTPTR_MAX - (uintptr_t)buffer) {
     return ESY_ERR_INVALID_ARG;
   }
 
@@ -41,7 +43,7 @@ uint8_t *esy_block_ring_get_write_block(esy_block_ring_t *rb) {
   if (next == tail) {
     return NULL;
   }
-  return rb->buffer + (head & rb->mask) * rb->block_size;
+  return rb->buffer + (size_t)(head & rb->mask) * rb->block_size;
 }
 
 /* Producer side: commit a completed write. */
@@ -70,7 +72,7 @@ uint8_t *esy_block_ring_get_read_block(esy_block_ring_t *rb) {
   if (tail == head) {
     return NULL;
   }
-  return rb->buffer + (tail & rb->mask) * rb->block_size;
+  return rb->buffer + (size_t)(tail & rb->mask) * rb->block_size;
 }
 
 /* Consumer side: commit a completed read. */

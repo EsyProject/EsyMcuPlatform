@@ -566,8 +566,11 @@ dispatch. There is no core pool, hidden singleton, task, timer, IRQ, DMA or
 watchdog participant.
 
 Settings adaptation borrows one store and a bounded key conversion buffer.
-Command adaptation borrows a synchronous handler, a line buffer including its
-NUL and an aligned argv array declared/bound with its aggregate storage macros.
+Size that scratch for the maximum key plus its NUL terminator; init rejects
+wrapping address ranges before borrowing the store. The RAM statistics table
+likewise validates the representable byte range and natural alignment of its
+typed entry array before reading descriptors. Neither check can infer an actual
+object's length from a pointer.
 Coredump adaptation borrows an initialized store and optional owner clear
 callback. Adapters neither initialize nor destroy their providers. Flash
 serialization, failure reconciliation and any provider allocations/blocking

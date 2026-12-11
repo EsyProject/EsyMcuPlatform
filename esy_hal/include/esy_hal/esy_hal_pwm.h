@@ -144,7 +144,6 @@ extern void esy_hal_pwm_default_cfg(esy_pwm_config_t *cfg);
  * @retval ESY_OK               Success.
  * @retval ESY_ERR_INVALID_ARG  Invalid arguments.
  * @retval ESY_ERR_BUSY         Hardware resource is busy.
- * @retval ESY_ERR_NO_MEM       Backend storage is insufficient.
  * @retval ESY_ERR_NOT_SUPPORTED Requested timing cannot be represented.
  * @retval ESY_ERR_FAIL         Other platform-specific failure.
  */

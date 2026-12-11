@@ -179,6 +179,30 @@ void test_spi_create_rejects_misaligned_task_stack(void) {
   TEST_ASSERT_EQUAL_UINT32(0u, fake_esy_os_task_get_create_static_count());
 }
 
+void test_spi_core_rejects_request_byte_overflow_and_alignment_before_writing(void) {
+  esy_spi_scheduler_core_config_t cfg;
+  esy_spi_scheduler_core_default_cfg(&cfg);
+  cfg.static_resources.request_storage = s_spi_reqs;
+  cfg.static_resources.request_storage_count = 2u;
+  esy_spi_scheduler_t *gw = NULL;
+  cfg.block_count = UINT32_C(1) << 31u;
+  cfg.static_resources.request_storage_count = cfg.block_count;
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_spi_scheduler_core_create(&s_spi,
+      &cfg, &s_spi_scheduler_storage, &gw));
+  TEST_ASSERT_NULL(gw);
+  cfg.block_count = 2u;
+  cfg.static_resources.request_storage_count = 2u;
+  cfg.static_resources.request_storage = (void *)((uint8_t *)s_spi_reqs + 1u);
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_spi_scheduler_core_create(&s_spi,
+      &cfg, &s_spi_scheduler_storage, &gw));
+  cfg.static_resources.request_storage = s_spi_reqs;
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG, esy_spi_scheduler_core_create(&s_spi,
+      &cfg, (void *)((uint8_t *)&s_spi_scheduler_storage + 1u), &gw));
+  TEST_ASSERT_EQUAL(ESY_OK, esy_spi_scheduler_core_create(&s_spi, &cfg,
+      &s_spi_scheduler_storage, &gw));
+  TEST_ASSERT_EQUAL(ESY_OK, esy_spi_scheduler_destroy(gw));
+}
+
 void test_spi_create_submit_and_destroy(void) {
   esy_spi_scheduler_config_t cfg = make_spi_cfg();
   attach_spi_storage(&cfg);

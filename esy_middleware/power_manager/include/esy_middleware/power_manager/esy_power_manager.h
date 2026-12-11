@@ -319,7 +319,14 @@ typedef struct esy_power_transaction_s {
   bool peers_parked;
 } esy_power_transaction_t;
 
-/** @brief Exclusive typed pointer arrays with nonzero capacities; wake capacity <= 32. */
+/**
+ * @brief Exclusive naturally aligned pointer arrays, borrowed until deinit.
+ * Each nonzero capacity counts elements of its corresponding pointer type;
+ * capacity*sizeof(element) must fit size_t and the array's address range.
+ * wake_source_capacity is at most 32. Init clears every declared element;
+ * registration returns NO_MEM without changes when the corresponding pool is full.
+ * Keep descriptor/arrays alive and do not modify them outside this module until deinit.
+ */
 typedef struct esy_power_manager_static_resources_s {
   esy_power_lock_t **locks;
   uint32_t lock_capacity;
@@ -376,7 +383,7 @@ struct esy_power_manager_s {
     esy_power_constraint_t *constraints[(capacity)];           \
   } name
 
-/** @brief Bind caller-owned arrays; evaluate only before manager init. */
+/** @brief Bind actual caller-owned arrays, not pointers; evaluate only before init. */
 #define ESY_POWER_MANAGER_BIND_STATIC_RESOURCES(resources, storage)         \
   do {                                                                      \
     (resources)->locks = (storage).locks;                                   \
@@ -406,7 +413,8 @@ void esy_power_transaction_init(esy_power_transaction_t *transaction);
  * @param config Providers and exclusive static resources; all required operations
  * and arrays must exist. Optional clock/clocksource must be supplied together.
  * @retval ESY_OK Initialized; registry lifecycle remains owned by its caller.
- * @retval ESY_ERR_INVALID_ARG Invalid pointer, provider, core count or capacity.
+ * @retval ESY_ERR_INVALID_ARG Invalid pointer, provider, core count, capacity,
+ * array alignment or overflowing array byte/address range.
  * @retval ESY_ERR_STATE Already initialized; no resources are overwritten.
  * @retval ESY_ERR_NOT_SUPPORTED Multicore configuration lacks a coordinator.
  * All failures leave the manager and arrays unchanged; fix config and retry. */

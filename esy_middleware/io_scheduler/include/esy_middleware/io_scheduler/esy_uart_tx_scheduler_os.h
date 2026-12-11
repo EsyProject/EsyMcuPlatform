@@ -26,7 +26,9 @@ typedef struct {
 /** @brief Aggregate caller-owned resources; none may be reused before destroy. */
 typedef struct {
   esy_uart_tx_scheduler_tx_request_t *requests; /**< OS queue backing array. */
-  uint32_t request_count; /**< Queue capacity >=1, plus one in-flight request. */
+  uint32_t request_count; /**< Queue capacity >=1, plus one in-flight request.
+                          * Reserve this many typed elements; total bytes must
+                          * fit SIZE_MAX and the depth must fit the OS provider. */
   esy_os_queue_static_storage_t *queue_control_storage; /**< Queue control block. */
   void *task_stack_buffer; /**< Aligned worker stack. */
   size_t task_stack_buffer_size; /**< Stack allocation size in bytes. */

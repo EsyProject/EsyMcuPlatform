@@ -7,6 +7,7 @@
 #include "esy_common/ds/esy_list.h"
 
 #include <stdint.h>
+#include <string.h>
 
 #include "unity.h"
 
@@ -53,6 +54,29 @@ void test_esy_list_push_remove_and_count(void) {
   TEST_ASSERT_NULL(list.head);
   TEST_ASSERT_NULL(list.tail);
   TEST_ASSERT_EQUAL_UINT32(0u, esy_list_count(&list));
+}
+
+void test_list_full_count_rejects_both_pushes_without_changing_links_or_node(void) {
+  esy_list_node_t existing = {0};
+  esy_list_node_t proposed = {.data = &existing};
+  esy_list_t list;
+  TEST_ASSERT_EQUAL(ESY_OK, esy_list_init(&list));
+  esy_list_push_back(&list, &existing);
+  /* Model the count boundary without allocating UINT32_MAX nodes. */
+  list.count = UINT32_MAX;
+  uint8_t saved_list[sizeof(list)];
+  uint8_t saved_existing[sizeof(existing)];
+  uint8_t saved_proposed[sizeof(proposed)];
+  memcpy(saved_list, &list, sizeof(list));
+  memcpy(saved_existing, &existing, sizeof(existing));
+  memcpy(saved_proposed, &proposed, sizeof(proposed));
+  esy_list_push_back(&list, &proposed);
+  esy_list_push_front(&list, &proposed);
+  TEST_ASSERT_EQUAL_MEMORY(saved_list, &list, sizeof(list));
+  TEST_ASSERT_EQUAL_MEMORY(saved_existing, &existing, sizeof(existing));
+  TEST_ASSERT_EQUAL_MEMORY(saved_proposed, &proposed, sizeof(proposed));
+  list.count = 1u;
+  esy_list_clear(&list);
 }
 
 void test_esy_list_clear_unlinks_nodes_and_preserves_data(void) {

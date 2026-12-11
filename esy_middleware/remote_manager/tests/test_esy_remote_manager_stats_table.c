@@ -80,6 +80,18 @@ void tearDown(void) {
     TEST_ASSERT_EQUAL(ESY_OK, esy_remote_manager_stats_table_deinit(&s_ctx.table));
 }
 
+void test_stats_table_rejects_wrapping_or_unaligned_descriptor_ranges_before_reading(void) {
+    s_ctx.config.entries = (const esy_remote_manager_stats_entry_t *)(
+        UINTPTR_MAX - _Alignof(esy_remote_manager_stats_entry_t) + 1u);
+    assert_invalid_binding();
+    s_ctx.config.entries = (const esy_remote_manager_stats_entry_t *)(
+        (const uint8_t *)s_ctx.entries + 1u);
+    assert_invalid_binding();
+    TEST_ASSERT_FALSE(s_ctx.table.initialized);
+    s_ctx.config.entries = s_ctx.entries;
+    initialize();
+}
+
 void test_stats_table_enumerates_owner_selected_system_comms_ota_and_resource_names(void) {
     initialize();
     TEST_ASSERT_EQUAL_PTR(&s_ctx.table, s_ctx.ops.context);

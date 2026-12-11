@@ -91,6 +91,28 @@ void test_frame_builder_checks_capacity_and_call_order(void) {
   TEST_ASSERT_EQUAL(ESY_OK, esy_proto_bin_frame_put_data(&frame, NULL, 0u));
 }
 
+void test_frame_init_rejects_wrapping_storage_without_replacing_live_binding(void) {
+  uint8_t bytes[16];
+  esy_proto_bin_frame_t frame;
+  memset(&frame, 0xa5, sizeof(frame));
+  esy_proto_bin_frame_t before;
+  memcpy(&before, &frame, sizeof(before));
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG,
+      esy_proto_bin_frame_init(&frame, bytes, SIZE_MAX));
+  TEST_ASSERT_EQUAL_MEMORY(&before, &frame, sizeof(frame));
+  build_valid_frame(bytes, sizeof(bytes), &frame);
+  memcpy(&before, &frame, sizeof(before));
+  uint8_t saved[sizeof(bytes)];
+  memcpy(saved, bytes, sizeof(bytes));
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG,
+      esy_proto_bin_frame_init(&frame, (uint8_t *)(UINTPTR_MAX - 1u), 4u));
+  TEST_ASSERT_EQUAL_MEMORY(&before, &frame, sizeof(frame));
+  TEST_ASSERT_EQUAL_MEMORY(saved, bytes, sizeof(bytes));
+  TEST_ASSERT_EQUAL(ESY_OK, esy_proto_bin_frame_init(&frame, bytes, 1u));
+  TEST_ASSERT_EQUAL(ESY_ERR_NO_MEM,
+      esy_proto_bin_frame_put_header(&frame, ESY_PROTO_BIN_CMD_DATA, 1u));
+}
+
 void test_parser_accepts_a_valid_generated_frame(void) {
   uint8_t tx_buf[32];
   uint8_t rx_buf[32];

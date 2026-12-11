@@ -40,6 +40,11 @@ excluded from discovery. Coverage floors include every production module test
 project, including common data structures and utilities; reusable fake tests are
 run without treating their coverage as production evidence.
 
+The gate also runs the OS storage-boundary fixture with narrow native queue,
+stack-depth and message-length types. This checks representability before
+native casts; the regular configuration and target builds remain separate
+evidence. See the [OS verification commands](../esy_middleware/os/README.md#verification).
+
 ### Software Provider Setup
 
 This setup is for contributors extending or fixing EsyMcuPlatform. It works

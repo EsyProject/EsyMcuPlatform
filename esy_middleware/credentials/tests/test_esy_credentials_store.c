@@ -493,6 +493,37 @@ void test_store_invalid_candidate_and_capacity_errors_do_not_publish_or_write(vo
     expect_loaded(ESY_CREDENTIALS_STORE_CONFIRMED, confirmed, first_bundle());
 }
 
+void test_store_snapshot_budget_counts_both_bundles_and_accepts_exact_capacity(void) {
+    const size_t required = ESY_CREDENTIALS_STORE_MIN_SNAPSHOT_BYTES +
+        sizeof(k_first_ca) + sizeof(k_first_certificate) + sizeof(k_first_key) +
+        sizeof(k_second_ca) + sizeof(k_second_certificate) + sizeof(k_second_key);
+    s_ctx.resources.buffer_size = required - 1u;
+    initialize();
+    const uint64_t confirmed = provision();
+    const unsigned replaces = s_ctx.replaces;
+    memcpy(s_ctx.saved_working, s_ctx.working, sizeof(s_ctx.working));
+    esy_credentials_config_t replacement = second_bundle();
+    uint64_t candidate = UINT64_MAX;
+    TEST_ASSERT_EQUAL(ESY_ERR_NO_MEM,
+        esy_credentials_store_stage(&s_ctx.store, &replacement, &candidate));
+    TEST_ASSERT_EQUAL_UINT64(UINT64_MAX, candidate);
+    TEST_ASSERT_EQUAL_UINT(replaces, s_ctx.replaces);
+    TEST_ASSERT_EQUAL_MEMORY(s_ctx.saved_working, s_ctx.working, sizeof(s_ctx.working));
+    TEST_ASSERT_EQUAL_UINT64(0u, information().candidate_id);
+    expect_loaded(ESY_CREDENTIALS_STORE_CONFIRMED, confirmed, first_bundle());
+    TEST_ASSERT_EQUAL(ESY_OK, esy_credentials_store_deinit(&s_ctx.store));
+    s_ctx.resources.buffer_size = required;
+    s_ctx.working[required] = 0xa5u;
+    s_ctx.scratch[required] = 0xa5u;
+    initialize();
+    candidate = stage(&replacement);
+    TEST_ASSERT_EQUAL_UINT(required, information().used_bytes);
+    TEST_ASSERT_EQUAL_UINT8(0xa5u, s_ctx.working[required]);
+    TEST_ASSERT_EQUAL_UINT8(0xa5u, s_ctx.scratch[required]);
+    expect_loaded(ESY_CREDENTIALS_STORE_CONFIRMED, confirmed, first_bundle());
+    expect_loaded(ESY_CREDENTIALS_STORE_CANDIDATE, candidate, replacement);
+}
+
 void test_store_load_validates_outputs_and_preserves_them_on_absence_or_short_capacity(void) {
     initialize();
     esy_credentials_config_t actual;

@@ -28,6 +28,10 @@ static esy_hb_multicore_ctx_t s_ctx;
 _Static_assert(ESY_MULTICORE_QUEUE_PRIV_BYTES >= sizeof(esy_multicore_queue_ctx_t),
                "queue->backend.bytes is too small for esy_multicore_queue_ctx_t");
 
+_Static_assert(_Alignof(esy_multicore_queue_t) >= _Alignof(esy_multicore_queue_ctx_t) &&
+                   offsetof(esy_multicore_queue_t, backend) % _Alignof(esy_multicore_queue_ctx_t) == 0u,
+               "Storage alignment is insufficient for esy_multicore_queue_ctx_t");
+
 esy_err_t esy_hb_multicore_start_core(uint8_t core_id, void (*entry)(void)) {
   if (!entry || core_id != ESY_HB_MULTICORE_CORE1) return ESY_ERR_INVALID_ARG;
   if (get_core_num() != 0u || esy_is_in_isr()) return ESY_ERR_STATE;
@@ -45,6 +49,13 @@ esy_err_t esy_hb_multicore_queue_init(esy_multicore_queue_t *queue,
   if (item_size > UINT16_MAX || depth > UINT16_MAX) return ESY_ERR_INVALID_ARG;
   /* The SDK ring uses one additional slot to distinguish full from empty. */
   if (buf_size / ((size_t)depth + 1u) < item_size) return ESY_ERR_NO_MEM;
+  uintptr_t buffer = (uintptr_t)buf;
+  uintptr_t owner = (uintptr_t)queue;
+  if (buf_size > UINTPTR_MAX - buffer ||
+      (buffer <= owner ? owner - buffer < buf_size :
+                         buffer - owner < sizeof(*queue))) {
+    return ESY_ERR_INVALID_ARG;
+  }
 
   esy_multicore_queue_ctx_t *c =
       (esy_multicore_queue_ctx_t *)queue->backend.bytes;

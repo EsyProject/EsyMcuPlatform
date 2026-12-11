@@ -34,6 +34,31 @@ void test_frame_init_rejects_invalid_arguments(void) {
                     esy_proto_modbus_frame_init(&frame, buf, 0u));
 }
 
+void test_frame_init_rejects_wrapping_storage_and_preserves_descriptor_and_bytes(void) {
+  uint8_t bytes[8] = {0};
+  esy_proto_modbus_frame_t frame;
+  memset(&frame, 0xa5, sizeof(frame));
+  esy_proto_modbus_frame_t before;
+  memcpy(&before, &frame, sizeof(before));
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG,
+      esy_proto_modbus_frame_init(&frame, bytes, SIZE_MAX));
+  TEST_ASSERT_EQUAL_MEMORY(&before, &frame, sizeof(frame));
+  TEST_ASSERT_EQUAL(ESY_OK, esy_proto_modbus_frame_init(&frame, bytes, sizeof(bytes)));
+  const uint8_t pdu[] = {0x03u};
+  TEST_ASSERT_EQUAL(ESY_OK,
+      esy_proto_modbus_build_rtu_frame(&frame, 1u, pdu, sizeof(pdu)));
+  memcpy(&before, &frame, sizeof(before));
+  uint8_t saved[sizeof(bytes)];
+  memcpy(saved, bytes, sizeof(bytes));
+  TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG,
+      esy_proto_modbus_frame_init(&frame, (uint8_t *)(UINTPTR_MAX - 1u), 4u));
+  TEST_ASSERT_EQUAL_MEMORY(&before, &frame, sizeof(frame));
+  TEST_ASSERT_EQUAL_MEMORY(saved, bytes, sizeof(bytes));
+  TEST_ASSERT_EQUAL(ESY_OK, esy_proto_modbus_frame_init(&frame, bytes, 1u));
+  TEST_ASSERT_EQUAL(ESY_ERR_NO_MEM,
+      esy_proto_modbus_build_rtu_frame(&frame, 1u, pdu, sizeof(pdu)));
+}
+
 void test_build_and_parse_rtu_frame(void) {
   uint8_t buf[16];
   const uint8_t pdu[] = {0x03u, 0x00u, 0x00u, 0x00u, 0x0Au};

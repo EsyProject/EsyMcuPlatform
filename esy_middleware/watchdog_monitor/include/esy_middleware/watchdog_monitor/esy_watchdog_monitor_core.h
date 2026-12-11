@@ -138,7 +138,8 @@ typedef void (*esy_watchdog_alert_cb_t)(const esy_watchdog_alert_event_t *event,
  * are allowed. Failed cleanup never permits clearing/reusing the slots. */
 typedef struct {
   esy_watchdog_monitor_task_slot_t *task_slots; /**< Caller-owned slot array. */
-  uint32_t task_slot_count; /**< Number of slots, in [1, INT32_MAX]. */
+  uint32_t task_slot_count; /**< Slots in [1, INT32_MAX], also <= SIZE_MAX / sizeof(*task_slots).
+                            * One slot supports one concurrent registration; full returns NO_MEM. */
 } esy_watchdog_monitor_core_resources_t;
 
 /** @brief Declare one caller-owned aggregate of slots with no OS storage.

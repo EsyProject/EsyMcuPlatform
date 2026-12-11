@@ -59,7 +59,11 @@ esy_err_t esy_remote_manager_stats_table_init(
     if (table == NULL) return ESY_ERR_INVALID_ARG;
     if (table->initialized) return ESY_ERR_STATE;
     if (config == NULL || (config->entries == NULL && config->count != 0u) ||
-        config->count > SIZE_MAX / sizeof(*config->entries))
+        config->count > SIZE_MAX / sizeof(*config->entries) ||
+        (config->count != 0u &&
+         ((uintptr_t)config->entries % _Alignof(esy_remote_manager_stats_entry_t) != 0u ||
+          config->count * sizeof(*config->entries) >
+              UINTPTR_MAX - (uintptr_t)config->entries)))
         return ESY_ERR_INVALID_ARG;
 #if SIZE_MAX > UINT32_MAX
     if (config->count > UINT32_MAX) return ESY_ERR_INVALID_ARG;

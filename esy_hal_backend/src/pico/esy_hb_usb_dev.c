@@ -35,6 +35,10 @@ static esy_hb_usb_dev_module_ctx_t s_ctx;
 _Static_assert(ESY_USB_PRIV_BYTES >= sizeof(pico_usb_dev_ctx_t),
                "usb->backend.bytes is too small for pico_usb_dev_ctx_t");
 
+_Static_assert(_Alignof(esy_usb_dev_t) >= _Alignof(pico_usb_dev_ctx_t) &&
+                   offsetof(esy_usb_dev_t, backend) % _Alignof(pico_usb_dev_ctx_t) == 0u,
+               "Storage alignment is insufficient for pico_usb_dev_ctx_t");
+
 static inline pico_usb_dev_ctx_t *get_ctx(const esy_usb_dev_t *dev) {
   return dev ? (pico_usb_dev_ctx_t *)dev->ctx : NULL;
 }

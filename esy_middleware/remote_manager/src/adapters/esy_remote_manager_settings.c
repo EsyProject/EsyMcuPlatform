@@ -61,7 +61,10 @@ esy_err_t esy_remote_manager_settings_init(
         config->static_resources == NULL ||
         config->static_resources->key_buffer == NULL ||
         config->static_resources->key_buffer_size <
-            ESY_REMOTE_MANAGER_SETTINGS_KEY_BUFFER_MIN_BYTES) return ESY_ERR_INVALID_ARG;
+            ESY_REMOTE_MANAGER_SETTINGS_KEY_BUFFER_MIN_BYTES ||
+        config->static_resources->key_buffer_size >
+            UINTPTR_MAX - (uintptr_t)config->static_resources->key_buffer)
+        return ESY_ERR_INVALID_ARG;
     esy_settings_info_t info;
     esy_err_t status = esy_settings_get_info(config->settings, &info);
     if (status != ESY_OK) return status;

@@ -46,8 +46,10 @@ esy_err_t esy_os_queue_create_static(size_t item_size,
     return ESY_ERR_INVALID_ARG;
   }
 
-  /* Optional: multiplication overflow guard */
-  if (item_size > (SIZE_MAX / max_items)) {
+  /* Reject native narrowing and byte-count overflow before provider access. */
+  if ((size_t)(UBaseType_t)item_size != item_size ||
+      (size_t)(UBaseType_t)max_items != max_items ||
+      item_size > (SIZE_MAX / max_items)) {
     return ESY_ERR_INVALID_ARG;
   }
 

@@ -125,6 +125,11 @@ void test_settings_adapter_validates_resources_before_borrowing_store(void) {
     TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG,
         esy_remote_manager_settings_init(&s_ctx.adapter, &s_ctx.adapter_config));
     s_ctx.adapter_resources.key_buffer_size = sizeof(s_ctx.key_buffer);
+    s_ctx.adapter_resources.key_buffer = (char *)(UINTPTR_MAX - 1u);
+    TEST_ASSERT_EQUAL(ESY_ERR_INVALID_ARG,
+        esy_remote_manager_settings_init(&s_ctx.adapter, &s_ctx.adapter_config));
+    TEST_ASSERT_FALSE(s_ctx.adapter.initialized);
+    s_ctx.adapter_resources.key_buffer = s_ctx.key_buffer;
     initialize();
 }
 

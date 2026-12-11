@@ -56,7 +56,16 @@ typedef enum {
   ESY_CREDENTIALS_STORE_CANDIDATE = 1 /**< Staged identity, requiring owner validation/confirmation. */
 } esy_credentials_store_slot_t;
 
-/** @brief Exclusive caller RAM, borrowed until successful store deinit. */
+/**
+ * @brief Exclusive byte-aligned RAM, borrowed until successful store deinit.
+ *
+ * Each buffer and the file must hold MIN_SNAPSHOT_BYTES plus the sum of all
+ * three blob sizes in the confirmed AND candidate bundles (absent blobs count
+ * zero; PEM sizes include NUL). Use ESY_CREDENTIALS_STORE_MIN_SNAPSHOT_BYTES
+ * for that fixed overhead. Compute the sum without size_t overflow; the total
+ * must not exceed UINT32_MAX. Stage checks the actual complete snapshot and
+ * returns NO_MEM without publishing or writing when it does not fit.
+ */
 typedef struct {
   uint8_t *working_buffer; /**< Cached complete snapshot; never exposed by load. */
   uint8_t *scratch_buffer; /**< Separate serialization/read workspace. */
@@ -93,7 +102,9 @@ typedef struct {
  * @brief Bind a file and load its complete snapshot, or initialize empty if absent.
  * @param store Zero-initialized or successfully deinitialized handle.
  * @param config File and exclusive workspace configuration.
- * @return OK, INVALID_ARG for aliases/invalid resources, NO_MEM for capacity,
+ * @return OK, INVALID_ARG for aliases/invalid resources (including either buffer
+ * shorter than MIN_SNAPSHOT_BYTES), NO_MEM for insufficient file capacity or an
+ * existing snapshot larger than the effective capacity,
  * STATE for repeated init, BUSY for provider callback reentry,
  * NOT_SUPPORTED for missing file capabilities/unknown
  * format, CRC_FAIL for malformed data, or a file error.

@@ -7,8 +7,13 @@
 #include "esy_common/smf/esy_smf.h"
 
 static esy_err_t validate_config(const esy_smf_config_t *config) {
+  const size_t count = config->state_count;
   if ((config->states == NULL) || (config->state_count == 0u) ||
-      (config->state_count == ESY_SMF_STATE_NONE)) {
+      (config->state_count == ESY_SMF_STATE_NONE) ||
+      count > SIZE_MAX / sizeof(*config->states) ||
+      (uintptr_t)config->states % _Alignof(esy_smf_state_t) != 0u ||
+      count * sizeof(*config->states) >
+          UINTPTR_MAX - (uintptr_t)config->states) {
     return ESY_ERR_INVALID_ARG;
   }
   /* Validate all indices before traversing any parent or initial chain. */

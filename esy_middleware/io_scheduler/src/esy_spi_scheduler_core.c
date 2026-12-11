@@ -103,10 +103,13 @@ static esy_err_t init_scheduler_storage(esy_spi_scheduler_t *gw,
                                       const esy_spi_scheduler_core_config_t *config) {
   if (!gw || !spi || !config || config->block_count < 2u ||
       (config->block_count & (config->block_count - 1u)) != 0u ||
+      UINT32_MAX / config->block_count < sizeof(esy_spi_scheduler_request_t) ||
       SIZE_MAX / config->block_count < sizeof(esy_spi_scheduler_request_t)) {
     return ESY_ERR_INVALID_ARG;
   }
   if (!config->static_resources.request_storage ||
+      (uintptr_t)config->static_resources.request_storage %
+          _Alignof(esy_spi_scheduler_request_t) != 0u ||
       config->static_resources.request_storage_count < config->block_count) {
     return ESY_ERR_INVALID_ARG;
   }
@@ -167,7 +170,8 @@ esy_err_t esy_spi_scheduler_core_create(
     const esy_spi_scheduler_core_config_t *config,
     esy_spi_scheduler_storage_t *storage,
     esy_spi_scheduler_t **out_gw) {
-  if (!spi || !config || !storage || !out_gw) {
+  if (!spi || !config || !storage || !out_gw ||
+      (uintptr_t)storage % _Alignof(esy_spi_scheduler_storage_t) != 0u) {
     return ESY_ERR_INVALID_ARG;
   }
   *out_gw = NULL;

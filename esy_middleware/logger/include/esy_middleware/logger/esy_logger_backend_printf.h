@@ -52,7 +52,7 @@ typedef struct {
       *ready_ring_slots; /**< Backing slots for per-core ready rings. */
   size_t ready_ring_slot_count; /**< Number of entries in @ref ready_ring_slots. */
   void *task_stack_buffer; /**< Print task stack buffer. */
-  uint32_t task_stack_buffer_size; /**< Print task stack buffer size in bytes. */
+  uint32_t task_stack_buffer_size; /**< Print stack bytes, 1..2048, with OS stack granularity. */
   esy_os_task_static_storage_t
       *task_control_storage; /**< Print task control storage. */
 } esy_logger_backend_printf_static_resources_t;

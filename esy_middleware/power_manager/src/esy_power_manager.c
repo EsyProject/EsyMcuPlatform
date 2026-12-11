@@ -519,6 +519,13 @@ void esy_power_transaction_init(esy_power_transaction_t *transaction) {
   if (transaction != NULL) memset(transaction, 0, sizeof(*transaction));
 }
 
+static bool pointer_array_valid(const void *array, uint32_t count,
+                                 size_t element_size, size_t alignment) {
+  if (array == NULL || count == 0u || count > SIZE_MAX / element_size ||
+      (uintptr_t)array % alignment != 0u) return false;
+  return count * element_size <= UINTPTR_MAX - (uintptr_t)array;
+}
+
 esy_err_t esy_power_manager_init(esy_power_manager_t *manager,
                                  const esy_power_manager_config_t *config) {
   esy_power_manager_static_resources_t *resources;
@@ -564,14 +571,15 @@ esy_err_t esy_power_manager_init(esy_power_manager_t *manager,
   }
   resources = config->static_resources;
   if (manager->magic != 0u) return ESY_ERR_STATE;
-  if ((resources->locks == NULL) || (resources->lock_capacity == 0u) ||
-      (resources->participants == NULL) ||
-      (resources->participant_capacity == 0u) ||
-      (resources->wake_sources == NULL) ||
-      (resources->wake_source_capacity == 0u) ||
+  if (!pointer_array_valid(resources->locks, resources->lock_capacity,
+                            sizeof(resources->locks[0]), _Alignof(esy_power_lock_t *)) ||
+      !pointer_array_valid(resources->participants, resources->participant_capacity,
+                            sizeof(resources->participants[0]), _Alignof(esy_power_quiesce_participant_t *)) ||
+      !pointer_array_valid(resources->wake_sources, resources->wake_source_capacity,
+                            sizeof(resources->wake_sources[0]), _Alignof(esy_wake_source_t *)) ||
       (resources->wake_source_capacity > 32u) ||
-      (resources->constraints == NULL) ||
-      (resources->constraint_capacity == 0u)) {
+      !pointer_array_valid(resources->constraints, resources->constraint_capacity,
+                            sizeof(resources->constraints[0]), _Alignof(esy_power_constraint_t *))) {
     return ESY_ERR_INVALID_ARG;
   }
   memset(resources->locks, 0,
