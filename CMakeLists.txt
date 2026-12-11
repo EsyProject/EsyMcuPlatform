@@ -26,7 +26,7 @@ if(esy_project_integration_enabled AND NOT esy_project_import_complete)
 endif()
 
 project(EsyMcuPlatform
-    VERSION 0.1.0
+    VERSION 0.1.1
     LANGUAGES C
 )
 
